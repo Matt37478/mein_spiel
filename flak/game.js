@@ -95,6 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
         aimX = pos.x;
         aimY = pos.y;
         updateCannonAim();
+        cannon.angle = cannon.targetAngle;
         fireBullet();
     });
 
