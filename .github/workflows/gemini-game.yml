@@ -7,6 +7,7 @@ jobs:
   build-game:
     if: github.event.issue.pull_request == null && contains(github.event.comment.body, '@gemini') && github.event.comment.author_association == 'OWNER'
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     permissions:
       contents: write
       issues: write
@@ -17,8 +18,8 @@ jobs:
       - name: Modell anhand des Befehls wählen
         id: select-model
         run: |
-          if [[ "${{ github.event.comment.body }}" == *"@gemini-flash"* ]]; then
-            echo "model=gemini-3.8-flash" >> $GITHUB_OUTPUT
+          if [[ "${{ github.event.comment.body }}" == *"@gemini-hydro"* ]]; then
+            echo "model=gemini-4-hydrogen" >> $GITHUB_OUTPUT
           else
             echo "model=gemini-3.5-flash-lite" >> $GITHUB_OUTPUT
           fi
