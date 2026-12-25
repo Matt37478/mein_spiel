@@ -1,4 +1,4 @@
-// Flak Defense Game - Neon Arcade Style
+// Flak Defense Game - Neon Arcade Style with Web Audio API Sound & Screen Shake
 document.addEventListener('DOMContentLoaded', () => {
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const resumeBtn = document.getElementById('resume-btn');
     const restartBtn = document.getElementById('restart-btn');
     const pauseBtn = document.getElementById('pause-btn');
+    const soundBtn = document.getElementById('sound-btn');
     const hud = document.getElementById('hud');
     const scoreEl = document.getElementById('score');
     const highScoreEl = document.getElementById('highScore');
@@ -35,12 +36,95 @@ document.addEventListener('DOMContentLoaded', () => {
 
     highScoreEl.textContent = highScore;
 
+    // Audio & Screen Shake Variables
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    let screenShake = {
+        duration: 0,
+        intensity: 0
+    };
+
+    function triggerShake(duration = 200, intensity = 5) {
+        screenShake.duration = duration;
+        screenShake.intensity = intensity;
+    }
+
+    function initAudio() {
+        if (!audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) {
+                audioCtx = new AudioContext();
+            }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+    }
+
+    function playShootSound() {
+        if (!soundEnabled) return;
+        initAudio();
+        if (!audioCtx) return;
+
+        try {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(550, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.08);
+
+            gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.08);
+        } catch (e) {}
+    }
+
+    function playExplosionSound(isBig = false) {
+        if (!soundEnabled) return;
+        initAudio();
+        if (!audioCtx) return;
+
+        try {
+            const duration = isBig ? 0.45 : 0.25;
+            const bufferSize = audioCtx.sampleRate * duration;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(isBig ? 500 : 800, audioCtx.currentTime);
+            filter.frequency.exponentialRampToValueAtTime(isBig ? 60 : 120, audioCtx.currentTime + duration);
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(isBig ? 0.5 : 0.35, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            noise.start();
+        } catch (e) {}
+    }
+
     // Flak Gun Cannon
     const cannon = {
         x: VIRTUAL_WIDTH / 2,
         y: VIRTUAL_HEIGHT - 60,
         length: 50,
-        angle: -Math.PI / 2, // pointing straight up
+        angle: -Math.PI / 2,
         targetAngle: -Math.PI / 2,
         lastShotTime: 0,
         shootCooldown: 350 // ms
@@ -62,7 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let aimY = 0;
     let keys = {};
 
-    // Landscape Silhouette Points
+    // Landscape Skyline Points
     const skyline = [];
     function initSkyline() {
         skyline.length = 0;
@@ -87,10 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return VIRTUAL_HEIGHT - 50;
     }
 
-    // Touch & Pointer Event Handlers adhering strictly to instructions:
-    // 1. Berechne bei jedem Tippen als allererstes die exakten Canvas-Koordinaten des Fingers (unter Berücksichtigung von getBoundingClientRect)
-    // 2. Setze den Kanonenwinkel SOFORT ohne Verzögerung direkt auf diesen Punkt
-    // 3. Feuere erst danach den Schuss ab
+    // Touch & Pointer Event Handlers
     function handleTouchStart(clientX, clientY) {
         if (gameState !== 'PLAYING') return;
         isAiming = true;
@@ -111,7 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (angle > 0) angle = 0;
 
         cannon.targetAngle = angle;
-        cannon.angle = cannon.targetAngle; // SOFORT ohne Verzögerung direkt auf diesen Punkt
+        cannon.angle = cannon.targetAngle;
 
         fireBullet();
     }
@@ -154,7 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
     canvas.addEventListener('touchcancel', () => { isAiming = false; });
 
     canvas.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'touch') return; // Handled by touchstart
+        if (e.pointerType === 'touch') return;
         handleTouchStart(e.clientX, e.clientY);
     });
 
@@ -186,6 +267,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (now - cannon.lastShotTime < cannon.shootCooldown) return;
         cannon.lastShotTime = now;
 
+        playShootSound();
+
         const speed = 10;
         const vx = Math.cos(cannon.angle) * speed;
         const vy = Math.sin(cannon.angle) * speed;
@@ -211,11 +294,20 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Start Game
+    // Start Game & UI Event Listeners
     startBtn.addEventListener('click', startGame);
     restartBtn.addEventListener('click', startGame);
     resumeBtn.addEventListener('click', resumeGame);
     pauseBtn.addEventListener('click', pauseGame);
+
+    soundBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+        if (soundEnabled) {
+            initAudio();
+            playShootSound();
+        }
+    });
 
     function startGame() {
         score = 0;
@@ -304,14 +396,14 @@ document.addEventListener('DOMContentLoaded', () => {
         lastTime = timestamp;
 
         if (gameState === 'PLAYING') {
-            update(timestamp);
-            render();
+            update(timestamp, dt);
+            render(dt);
         }
 
         requestAnimationFrame(gameLoop);
     }
 
-    function update(timestamp) {
+    function update(timestamp, dt) {
         // Keyboard aiming support
         if (keys['ArrowLeft'] || keys['a'] || keys['A']) {
             cannon.targetAngle -= 0.05;
@@ -326,6 +418,12 @@ document.addEventListener('DOMContentLoaded', () => {
         cannon.angle += angleDiff * 0.2;
 
         spawnAirplane(timestamp);
+
+        // Update Screen Shake duration
+        if (screenShake.duration > 0) {
+            screenShake.duration -= dt;
+            if (screenShake.duration < 0) screenShake.duration = 0;
+        }
 
         // Update Airplanes
         for (let i = airplanes.length - 1; i >= 0; i--) {
@@ -360,7 +458,7 @@ document.addEventListener('DOMContentLoaded', () => {
             let mountainY = getMountainHeightAt(b.x);
 
             if (b.y >= mountainY) {
-                createExplosion(b.x, mountainY, '#ff4500', 35);
+                createExplosion(b.x, mountainY, '#ff4500', 35, true);
                 bombs.splice(i, 1);
                 lives--;
                 updateLivesDisplay();
@@ -372,7 +470,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             let distToBase = Math.hypot(b.x - cannon.x, b.y - cannon.y);
             if (distToBase < 35) {
-                createExplosion(b.x, b.y, '#ff00ff', 40);
+                createExplosion(b.x, b.y, '#ff00ff', 40, true);
                 bombs.splice(i, 1);
                 lives--;
                 updateLivesDisplay();
@@ -402,7 +500,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 let p = airplanes[j];
                 let dist = Math.hypot(bl.x - p.x, bl.y - p.y);
                 if (dist < 30) {
-                    createExplosion(p.x, p.y, '#00ffff', 25);
+                    createExplosion(p.x, p.y, '#00ffff', 25, false);
                     airplanes.splice(j, 1);
                     bullets.splice(i, 1);
                     score += 100;
@@ -417,7 +515,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 let b = bombs[j];
                 let dist = Math.hypot(bl.x - b.x, bl.y - b.y);
                 if (dist < 18) {
-                    createExplosion(b.x, b.y, '#ffff00', 20);
+                    createExplosion(b.x, b.y, '#ffff00', 20, false);
                     bombs.splice(j, 1);
                     bullets.splice(i, 1);
                     score += 200;
@@ -450,7 +548,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function createExplosion(x, y, color, maxRadius) {
+    function createExplosion(x, y, color, maxRadius, isBig = false) {
+        playExplosionSound(isBig);
+        triggerShake(isBig ? 300 : 150, isBig ? 6 : 3);
+
         explosions.push({
             x: x,
             y: y,
@@ -460,8 +561,9 @@ document.addEventListener('DOMContentLoaded', () => {
             alpha: 1.0,
             color: color
         });
+
         // Glowing sparks
-        for (let i = 0; i < 20; i++) {
+        for (let i = 0; i < (isBig ? 25 : 15); i++) {
             let angle = Math.random() * Math.PI * 2;
             let speed = 1.5 + Math.random() * 5;
             particles.push({
@@ -492,7 +594,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function render() {
+    function render(dt) {
+        ctx.save();
+
+        // Screen shake transform
+        if (screenShake.duration > 0) {
+            let offsetX = (Math.random() - 0.5) * screenShake.intensity * 2;
+            let offsetY = (Math.random() - 0.5) * screenShake.intensity * 2;
+            ctx.translate(offsetX, offsetY);
+        }
+
         ctx.fillStyle = '#0d0d1a';
         ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
 
@@ -613,6 +724,8 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.stroke();
             ctx.restore();
         });
+
+        ctx.restore();
     }
 
     requestAnimationFrame(gameLoop);

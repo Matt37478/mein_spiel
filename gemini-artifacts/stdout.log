@@ -1,38 +1,36 @@
 {
-  "session_id": "1283d56b-603e-4154-89ec-57ff80c98c14",
-  "response": "Ich habe `flak/game.js` aktualisiert und leuchtende Neon-Partikel-Explosionen für folgende Ereignisse hinzugefügt:\n\n1. **Geschoss trifft Flugzeug**: Cyanfarbene Explosionswelle mit leuchtenden Funken.\n2. **Geschoss trifft Bombe**: Gelbe Explosionswelle mit Funkenregen.\n3. **Bombe schlägt auf den Bergen ein**: Präzise Kollisionsprüfung mit dem Bergen-Profil (`skyline`) und eine kräftige orangen-rote Einschlag-Explosion mit Stoßwellen-Ringen und weißglühenden Kern-Partikeln.",
+  "session_id": "b0491f79-6ec3-4878-8e5e-7612aaf6f189",
+  "response": "Ich habe `flak/game.js`, `flak/index.html` und `flak/style.css` (sowie die entsprechenden Dateien im Hauptverzeichnis) erfolgreich aktualisiert:\n\n1. **Web Audio API Soundeffekte:** Dezente Retro-Sounds für Abschüsse (Laser-Sweep) und Explosionen (gefiltertes Rauschen mit exponentiellem Abklingen) integriert.\n2. **Ton-An/Aus-Button:** Ein Sound-Toggle-Button (`🔊`/`🔇`) neben der Pausentaste im HUD hinzugefügt.\n3. **Erschütterung (Screen Shake):** Partikel-Explosionen und Einschläge erzeugen nun eine dynamische, leichte Erschütterung des Bildschirms (`ctx.translate` mit zeitlich begrenztem Offset).",
   "stats": {
     "models": {
       "gemini-3.5-flash-lite": {
         "api": {
-          "totalRequests": 18,
-          "totalErrors": 1,
-          "totalLatencyMs": 34081,
-          "errorsByType": {
-            "ApiError": 1
-          }
+          "totalRequests": 12,
+          "totalErrors": 0,
+          "totalLatencyMs": 57374,
+          "errorsByType": {}
         },
         "tokens": {
-          "input": 106239,
-          "prompt": 474347,
-          "candidates": 3106,
-          "total": 483197,
-          "cached": 368108,
-          "thoughts": 5744,
+          "input": 69413,
+          "prompt": 409050,
+          "candidates": 18114,
+          "total": 439158,
+          "cached": 339637,
+          "thoughts": 11994,
           "tool": 0
         },
         "roles": {
           "main": {
-            "totalRequests": 18,
-            "totalErrors": 1,
-            "totalLatencyMs": 34081,
+            "totalRequests": 12,
+            "totalErrors": 0,
+            "totalLatencyMs": 57374,
             "tokens": {
-              "input": 106239,
-              "prompt": 474347,
-              "candidates": 3106,
-              "total": 483197,
-              "cached": 368108,
-              "thoughts": 5744,
+              "input": 69413,
+              "prompt": 409050,
+              "candidates": 18114,
+              "total": 439158,
+              "cached": 339637,
+              "thoughts": 11994,
               "tool": 0
             }
           }
@@ -40,12 +38,12 @@
       }
     },
     "tools": {
-      "totalCalls": 19,
-      "totalSuccess": 19,
+      "totalCalls": 16,
+      "totalSuccess": 16,
       "totalFail": 0,
-      "totalDurationMs": 136,
+      "totalDurationMs": 146,
       "totalDecisions": {
-        "accept": 19,
+        "accept": 16,
         "reject": 0,
         "modify": 0,
         "auto_accept": 0
@@ -55,7 +53,7 @@
           "count": 3,
           "success": 3,
           "fail": 0,
-          "durationMs": 7,
+          "durationMs": 6,
           "decisions": {
             "accept": 3,
             "reject": 0,
@@ -63,37 +61,37 @@
             "auto_accept": 0
           }
         },
-        "glob": {
-          "count": 1,
-          "success": 1,
-          "fail": 0,
-          "durationMs": 11,
-          "decisions": {
-            "accept": 1,
-            "reject": 0,
-            "modify": 0,
-            "auto_accept": 0
-          }
-        },
         "read_file": {
-          "count": 10,
-          "success": 10,
-          "fail": 0,
-          "durationMs": 55,
-          "decisions": {
-            "accept": 10,
-            "reject": 0,
-            "modify": 0,
-            "auto_accept": 0
-          }
-        },
-        "replace": {
           "count": 4,
           "success": 4,
           "fail": 0,
-          "durationMs": 27,
+          "durationMs": 31,
           "decisions": {
             "accept": 4,
+            "reject": 0,
+            "modify": 0,
+            "auto_accept": 0
+          }
+        },
+        "glob": {
+          "count": 2,
+          "success": 2,
+          "fail": 0,
+          "durationMs": 5,
+          "decisions": {
+            "accept": 2,
+            "reject": 0,
+            "modify": 0,
+            "auto_accept": 0
+          }
+        },
+        "write_file": {
+          "count": 6,
+          "success": 6,
+          "fail": 0,
+          "durationMs": 54,
+          "decisions": {
+            "accept": 6,
             "reject": 0,
             "modify": 0,
             "auto_accept": 0
@@ -103,7 +101,7 @@
           "count": 1,
           "success": 1,
           "fail": 0,
-          "durationMs": 36,
+          "durationMs": 50,
           "decisions": {
             "accept": 1,
             "reject": 0,
@@ -114,8 +112,8 @@
       }
     },
     "files": {
-      "totalLinesAdded": 55,
-      "totalLinesRemoved": 11
+      "totalLinesAdded": 341,
+      "totalLinesRemoved": 55
     }
   }
 }
