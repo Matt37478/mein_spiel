@@ -1,0 +1,59 @@
+name: Gemini Game Builder
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  build-game:
+    if: github.event.issue.pull_request == null && contains(github.event.comment.body, '@gemini') && github.event.comment.author_association == 'OWNER'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - name: Repository laden
+        uses: actions/checkout@v4
+
+      - name: Modell anhand des Befehls wählen
+        id: select-model
+        run: |
+          if [[ "${{ github.event.comment.body }}" == *"@gemini-flash"* ]]; then
+            echo "model=gemini-3.8-flash" >> $GITHUB_OUTPUT
+          else
+            echo "model=gemini-3.5-flash-lite" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Run Gemini CLI
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_model: ${{ steps.select-model.outputs.model }}
+          prompt: |
+            Du bist ein HTML5-Spieleentwickler. Lies die Anweisung des Nutzers:
+            "${{ github.event.comment.body }}"
+            Erstelle oder aktualisiere die Datei index.html im Hauptverzeichnis (sowie eventuelle weitere Projektdateien) so, dass ein vollständiges, auf dem Smartphone per Touch spielbares HTML-Spiel entsteht.
+
+      - name: Spiel speichern und veröffentlichen
+        run: |
+          git config user.name "Gemini Bot"
+          git config user.email "bot@github.com"
+          git add .
+          git commit -m "Spiel mit ${{ steps.select-model.outputs.model }} aktualisiert" || exit 0
+          git push
+
+      - name: Rückmeldung im Issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+       gh issue comment ${{ github.event.issue.number }} --body "✅ Fertig (${{ steps.select-model.outputs.model }})! Spiel testen: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+
+
+      - name: Fehlermeldung im Issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue comment ${{ github.event.issue.number }} --body "❌ Fehler beim Aktualisieren (evtl. Tages- oder Minutenlimit erreicht). Details findest du im Tab 'Actions'."
