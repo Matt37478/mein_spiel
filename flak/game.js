@@ -75,6 +75,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     initSkyline();
 
+    function getMountainHeightAt(x) {
+        for (let i = 0; i < skyline.length - 1; i++) {
+            let p1 = skyline[i];
+            let p2 = skyline[i+1];
+            if (x >= p1.x && x <= p2.x) {
+                let t = (x - p1.x) / (p2.x - p1.x);
+                return p1.y + t * (p2.y - p1.y);
+            }
+        }
+        return VIRTUAL_HEIGHT - 50;
+    }
+
     // Touch & Pointer Event Handlers adhering strictly to instructions:
     // 1. Berechne bei jedem Tippen als allererstes die exakten Canvas-Koordinaten des Fingers (unter Berücksichtigung von getBoundingClientRect)
     // 2. Setze den Kanonenwinkel SOFORT ohne Verzögerung direkt auf diesen Punkt
@@ -345,8 +357,10 @@ document.addEventListener('DOMContentLoaded', () => {
             b.x += b.vx;
             b.y += b.vy;
 
-            if (b.y >= VIRTUAL_HEIGHT - 50) {
-                createExplosion(b.x, VIRTUAL_HEIGHT - 50, '#ff5500', 30);
+            let mountainY = getMountainHeightAt(b.x);
+
+            if (b.y >= mountainY) {
+                createExplosion(b.x, mountainY, '#ff4500', 35);
                 bombs.splice(i, 1);
                 lives--;
                 updateLivesDisplay();
@@ -440,22 +454,40 @@ document.addEventListener('DOMContentLoaded', () => {
         explosions.push({
             x: x,
             y: y,
-            radius: 5,
-            growth: 2.5,
+            radius: 4,
+            growth: 3,
             maxRadius: maxRadius,
             alpha: 1.0,
             color: color
         });
-        for (let i = 0; i < 12; i++) {
+        // Glowing sparks
+        for (let i = 0; i < 20; i++) {
             let angle = Math.random() * Math.PI * 2;
-            let speed = 1 + Math.random() * 3;
+            let speed = 1.5 + Math.random() * 5;
             particles.push({
                 x: x,
                 y: y,
                 vx: Math.cos(angle) * speed,
                 vy: Math.sin(angle) * speed,
                 color: color,
-                life: 20 + Math.random() * 10
+                size: 2 + Math.random() * 2,
+                life: 20 + Math.random() * 15,
+                maxLife: 35
+            });
+        }
+        // White-hot core sparks
+        for (let i = 0; i < 8; i++) {
+            let angle = Math.random() * Math.PI * 2;
+            let speed = 2 + Math.random() * 6;
+            particles.push({
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                color: '#ffffff',
+                size: 1 + Math.random() * 1.5,
+                life: 12 + Math.random() * 8,
+                maxLife: 20
             });
         }
     }
@@ -552,20 +584,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Particles
         particles.forEach(pt => {
+            ctx.save();
             ctx.fillStyle = pt.color;
-            ctx.fillRect(pt.x, pt.y, 2, 2);
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = pt.color;
+            ctx.globalAlpha = Math.max(0, pt.life / (pt.maxLife || 30));
+            ctx.fillRect(pt.x - (pt.size || 2)/2, pt.y - (pt.size || 2)/2, pt.size || 2, pt.size || 2);
+            ctx.restore();
         });
 
         // Explosions
         explosions.forEach(ex => {
             ctx.save();
-            ctx.globalAlpha = ex.alpha;
+            ctx.globalAlpha = Math.max(0, ex.alpha);
             ctx.strokeStyle = ex.color;
-            ctx.shadowBlur = 15;
+            ctx.shadowBlur = 25;
             ctx.shadowColor = ex.color;
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 3;
             ctx.beginPath();
             ctx.arc(ex.x, ex.y, ex.radius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Inner shockwave ring
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(ex.x, ex.y, ex.radius * 0.65, 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
         });
