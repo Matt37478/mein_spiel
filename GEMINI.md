@@ -1,7 +1,7 @@
 # Projekt-Regeln für mein HTML5-Spiel
 
 ## Dateistruktur & Sauberkeit
-- Teile den Code immer sauber in drei Dateien im Hauptverzeichnis auf:
+- Teile den Code immer sauber in drei Dateien im Hauptverzeichnis (oder dem im Issue genannten Unterverzeichnis) auf:
   1. `index.html` (nur Grundgerüst, Verknüpfungen und UI-Container)
   2. `style.css` (komplettes Layout und Design)
   3. `game.js` (gesamte Spiellogik, Steuerung und Rendering)
