@@ -6,7 +6,10 @@
   2. `style.css` (komplettes Layout und Design)
   3. `game.js` (gesamte Spiellogik, Steuerung und Rendering)
 - Ändere bei kleinen Anpassungen möglichst nur die betroffene Datei (z. B. nur `style.css` für Farben oder nur `game.js` für Geschwindigkeit), um Tokens zu sparen.
-Führe keine unnötigen Such- oder List-Befehle aus. Lies nur direkt die im Prompt genannte Datei und schreibe die Änderung in einem einzigen Schritt.
+- Durchsuche niemals unnötig das gesamte Repository und liste keine fremden Ordner auf.
+- Wenn im Auftrag kein konkreter Ordner oder Dateiname genannt wird, arbeite automatisch im zuletzt geänderten Projektordner (bzw. dem im Kontext erkennbaren aktuellen Spielordner).
+- Lies nur die Dateien, die für die jeweilige Änderung wirklich nötig sind (bei Logik, Steuerung, Grafik oder Sound direkt die Haupt-JavaScript-Datei wie `game.js`, bei Layout/Farben `style.css` und bei HTML-Elementen `index.html`).
+- Führe Änderungen zielgerichtet in möglichst wenigen Schritten aus, ohne fertige Dateien unnötig neu zu schreiben.
 
 ## Externe Bibliotheken & Medien
 - Externe JavaScript-Bibliotheken (z. B. Phaser 3, Three.js, Matter.js, Tone.js) dürfen über bekannte CDNs wie jsDelivr oder cdnjs per `<script>`-Tag eingebunden werden, wenn danach gefragt wird.
