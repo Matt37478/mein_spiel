@@ -39,7 +39,7 @@ jobs:
       - name: Spiel speichern und veröffentlichen
         run: |
           git config user.name "Gemini Bot"
-          git config user.email "bot@github.com"
+          git config user.email "gemini-bot@example.com"
           git add .
           git commit -m "Spiel mit ${{ steps.select-model.outputs.model }} aktualisiert" || exit 0
           git push
@@ -48,12 +48,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-       gh issue comment ${{ github.event.issue.number }} --body "✅ Fertig (${{ steps.select-model.outputs.model }})! Spiel testen: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
-
+          gh issue comment ${{ github.event.issue.number }} --body "✅ Fertig (${{ steps.select-model.outputs.model }})! Spiel testen: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
 
       - name: Fehlermeldung im Issue
         if: failure()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh issue comment ${{ github.event.issue.number }} --body "❌ Fehler beim Aktualisieren (evtl. Tages- oder Minutenlimit erreicht). Details findest du im Tab 'Actions'."
+          gh issue comment ${{ github.event.issue.number }} --body "❌ Fehler beim Aktualisieren. Details findest du im Tab 'Actions'."
