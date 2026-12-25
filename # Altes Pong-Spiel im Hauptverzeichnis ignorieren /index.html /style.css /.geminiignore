@@ -1,0 +1,8 @@
+# Altes Pong-Spiel im Hauptverzeichnis ignorieren
+/index.html
+/style.css
+/game.js
+
+# System- und Doku-Dateien ignorieren
+.github/
+README.md
