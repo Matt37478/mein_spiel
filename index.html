@@ -3,46 +3,45 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Neon Pong Arcade</title>
+    <title>Flak Defense - Neon Arcade</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div id="game-container">
-        <!-- HUD / Scoreboard -->
-        <div id="hud">
-            <div id="score-board">
-                <span id="player-label">P1: <span id="player-score">0</span></span>
-                <span id="ai-label">KI: <span id="ai-score">0</span></span>
-            </div>
-            <div id="highscore-board">Highscore: <span id="highscore">0</span></div>
+        <canvas id="gameCanvas"></canvas>
+        
+        <!-- HUD -->
+        <div id="hud" class="hidden">
+            <div id="score-display">Punkte: <span id="score">0</span></div>
+            <div id="high-score-display">Highscore: <span id="highScore">0</span></div>
+            <div id="lives-display">Abwehr: <span id="lives">❤️❤️❤️</span></div>
             <button id="pause-btn" aria-label="Pause">⏸</button>
         </div>
 
-        <!-- Game Canvas -->
-        <canvas id="gameCanvas"></canvas>
-
         <!-- Start Screen -->
         <div id="start-screen" class="screen">
-            <h1 class="neon-title">NEON PONG</h1>
-            <p class="instruction">Steuere dein Paddle per Touch oder Pfeiltasten (W/S).</p>
-            <button id="start-btn" class="arcade-btn">SPIEL STARTEN</button>
+            <h1 class="neon-title">FLAK DEFENSE</h1>
+            <p class="instructions">
+                Ziele mit Touch oder Maus auf anfliegende Flugzeuge.<br>
+                Zerstöre Bomber und Bomben, bevor sie die Basis treffen!
+            </p>
+            <button id="start-btn" class="neon-btn">SPIEL STARTEN</button>
         </div>
 
         <!-- Pause Screen -->
         <div id="pause-screen" class="screen hidden">
-            <h2 class="neon-subtitle">PAUSE</h2>
-            <button id="resume-btn" class="arcade-btn">WEITER</button>
-            <button id="menu-btn" class="arcade-btn secondary">HAUPTMENÜ</button>
+            <h2 class="neon-title">PAUSE</h2>
+            <button id="resume-btn" class="neon-btn">WEITERSPIELEN</button>
         </div>
 
         <!-- Game Over Screen -->
-        <div id="gameover-screen" class="screen hidden">
-            <h2 id="gameover-title" class="neon-subtitle">GAME OVER</h2>
-            <p id="final-score-text">Dein Punktestand: <span id="final-score">0</span></p>
-            <button id="restart-btn" class="arcade-btn">NOCHMAL SPIELEN</button>
+        <div id="game-over-screen" class="screen hidden">
+            <h2 class="neon-title">GAME OVER</h2>
+            <p>Punkte: <span id="final-score">0</span></p>
+            <p>Highscore: <span id="final-high-score">0</span></p>
+            <button id="restart-btn" class="neon-btn">ERNEUT VERSUCHEN</button>
         </div>
     </div>
-
     <script src="game.js"></script>
 </body>
 </html>

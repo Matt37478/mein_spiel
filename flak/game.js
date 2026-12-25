@@ -75,45 +75,84 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     initSkyline();
 
-    // Event Listeners for Touch / Mouse
-    function getCanvasCoordinates(e) {
-        const rect = canvas.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        const scaleX = VIRTUAL_WIDTH / rect.width;
-        const scaleY = VIRTUAL_HEIGHT / rect.height;
-        return {
-            x: (clientX - rect.left) * scaleX,
-            y: (clientY - rect.top) * scaleY
-        };
-    }
-
-    canvas.addEventListener('pointerdown', (e) => {
+    // Touch & Pointer Event Handlers adhering strictly to instructions:
+    // 1. Berechne bei jedem Tippen als allererstes die exakten Canvas-Koordinaten des Fingers (unter Berücksichtigung von getBoundingClientRect)
+    // 2. Setze den Kanonenwinkel SOFORT ohne Verzögerung direkt auf diesen Punkt
+    // 3. Feuere erst danach den Schuss ab
+    function handleTouchStart(clientX, clientY) {
         if (gameState !== 'PLAYING') return;
         isAiming = true;
-        const pos = getCanvasCoordinates(e);
-        aimX = pos.x;
-        aimY = pos.y;
-        updateCannonAim();
-        cannon.angle = cannon.targetAngle;
+
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = VIRTUAL_WIDTH / rect.width;
+        const scaleY = VIRTUAL_HEIGHT / rect.height;
+        aimX = (clientX - rect.left) * scaleX;
+        aimY = (clientY - rect.top) * scaleY;
+
+        let dx = aimX - cannon.x;
+        let dy = aimY - cannon.y;
+        let angle = Math.atan2(dy, dx);
+        if (angle > 0) {
+            angle = angle > Math.PI / 2 ? 0 : -Math.PI;
+        }
+        if (angle < -Math.PI) angle = -Math.PI;
+        if (angle > 0) angle = 0;
+
+        cannon.targetAngle = angle;
+        cannon.angle = cannon.targetAngle; // SOFORT ohne Verzögerung direkt auf diesen Punkt
+
         fireBullet();
+    }
+
+    function handleTouchMove(clientX, clientY) {
+        if (gameState !== 'PLAYING' || !isAiming) return;
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = VIRTUAL_WIDTH / rect.width;
+        const scaleY = VIRTUAL_HEIGHT / rect.height;
+        aimX = (clientX - rect.left) * scaleX;
+        aimY = (clientY - rect.top) * scaleY;
+
+        let dx = aimX - cannon.x;
+        let dy = aimY - cannon.y;
+        let angle = Math.atan2(dy, dx);
+        if (angle > 0) {
+            angle = angle > Math.PI / 2 ? 0 : -Math.PI;
+        }
+        if (angle < -Math.PI) angle = -Math.PI;
+        if (angle > 0) angle = 0;
+
+        cannon.targetAngle = angle;
+    }
+
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (e.touches && e.touches.length > 0) {
+            handleTouchStart(e.touches[0].clientX, e.touches[0].clientY);
+        }
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (e.touches && e.touches.length > 0) {
+            handleTouchMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', () => { isAiming = false; });
+    canvas.addEventListener('touchcancel', () => { isAiming = false; });
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') return; // Handled by touchstart
+        handleTouchStart(e.clientX, e.clientY);
     });
 
     canvas.addEventListener('pointermove', (e) => {
-        if (!isAiming || gameState !== 'PLAYING') return;
-        const pos = getCanvasCoordinates(e);
-        aimX = pos.x;
-        aimY = pos.y;
-        updateCannonAim();
+        if (e.pointerType === 'touch') return;
+        handleTouchMove(e.clientX, e.clientY);
     });
 
-    canvas.addEventListener('pointerup', () => {
-        isAiming = false;
-    });
-
-    canvas.addEventListener('pointercancel', () => {
-        isAiming = false;
-    });
+    canvas.addEventListener('pointerup', () => { isAiming = false; });
+    canvas.addEventListener('pointercancel', () => { isAiming = false; });
 
     // Keyboard controls
     window.addEventListener('keydown', (e) => {
@@ -129,19 +168,6 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('keyup', (e) => {
         keys[e.key] = false;
     });
-
-    function updateCannonAim() {
-        let dx = aimX - cannon.x;
-        let dy = aimY - cannon.y;
-        let angle = Math.atan2(dy, dx);
-        if (angle > 0) {
-            angle = angle > Math.PI / 2 ? 0 : -Math.PI;
-        }
-        if (angle < -Math.PI) angle = -Math.PI;
-        if (angle > 0) angle = 0;
-        
-        cannon.targetAngle = angle;
-    }
 
     function fireBullet() {
         const now = performance.now();

@@ -1,418 +1,575 @@
-// Neon Pong Game Logic
+// Flak Defense Game - Neon Arcade Style
+document.addEventListener('DOMContentLoaded', () => {
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
 
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
+    // DOM Elements
+    const startScreen = document.getElementById('start-screen');
+    const pauseScreen = document.getElementById('pause-screen');
+    const gameOverScreen = document.getElementById('game-over-screen');
+    const startBtn = document.getElementById('start-btn');
+    const resumeBtn = document.getElementById('resume-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const pauseBtn = document.getElementById('pause-btn');
+    const hud = document.getElementById('hud');
+    const scoreEl = document.getElementById('score');
+    const highScoreEl = document.getElementById('highScore');
+    const livesEl = document.getElementById('lives');
+    const finalScoreEl = document.getElementById('final-score');
+    const finalHighScoreEl = document.getElementById('final-high-score');
 
-// UI Elements
-const startScreen = document.getElementById('start-screen');
-const pauseScreen = document.getElementById('pause-screen');
-const gameoverScreen = document.getElementById('gameover-screen');
-const startBtn = document.getElementById('start-btn');
-const pauseBtn = document.getElementById('pause-btn');
-const resumeBtn = document.getElementById('resume-btn');
-const menuBtn = document.getElementById('menu-btn');
-const restartBtn = document.getElementById('restart-btn');
-const playerScoreEl = document.getElementById('player-score');
-const aiScoreEl = document.getElementById('ai-score');
-const highscoreEl = document.getElementById('highscore');
-const finalScoreEl = document.getElementById('final-score');
+    // Game Virtual Dimensions (Portrait)
+    const VIRTUAL_WIDTH = 480;
+    const VIRTUAL_HEIGHT = 800;
 
-// Game States
-const STATE_START = 'start';
-const STATE_PLAYING = 'playing';
-const STATE_PAUSED = 'paused';
-const STATE_GAMEOVER = 'gameover';
-let gameState = STATE_START;
+    canvas.width = VIRTUAL_WIDTH;
+    canvas.height = VIRTUAL_HEIGHT;
 
-// Audio Context for Web Audio API Sound Effects
-let audioCtx = null;
+    // Game States: 'START', 'PLAYING', 'PAUSED', 'GAMEOVER'
+    let gameState = 'START';
 
-function initAudio() {
-    if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    }
-    if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-    }
-}
+    // Game Variables
+    let score = 0;
+    let highScore = localStorage.getItem('flak_highscore') || 0;
+    let lives = 3;
 
-function playSound(type) {
-    if (!audioCtx) return;
-    try {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
+    highScoreEl.textContent = highScore;
 
-        const now = audioCtx.currentTime;
+    // Flak Gun Cannon
+    const cannon = {
+        x: VIRTUAL_WIDTH / 2,
+        y: VIRTUAL_HEIGHT - 60,
+        length: 50,
+        angle: -Math.PI / 2, // pointing straight up
+        targetAngle: -Math.PI / 2,
+        lastShotTime: 0,
+        shootCooldown: 350 // ms
+    };
 
-        if (type === 'paddle') {
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(440, now);
-            osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
-            gain.gain.setValueAtTime(0.3, now);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
-            osc.start(now);
-            osc.stop(now + 0.08);
-        } else if (type === 'wall') {
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(220, now);
-            gain.gain.setValueAtTime(0.2, now);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
-            osc.start(now);
-            osc.stop(now + 0.05);
-        } else if (type === 'score') {
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(300, now);
-            osc.frequency.exponentialRampToValueAtTime(150, now + 0.3);
-            gain.gain.setValueAtTime(0.3, now);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-            osc.start(now);
-            osc.stop(now + 0.3);
-        } else if (type === 'gameover') {
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(150, now);
-            osc.frequency.linearRampToValueAtTime(60, now + 0.5);
-            gain.gain.setValueAtTime(0.4, now);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
-            osc.start(now);
-            osc.stop(now + 0.5);
-        }
-    } catch (e) {
-        // Ignore audio errors
-    }
-}
+    let bullets = [];
+    let airplanes = [];
+    let bombs = [];
+    let particles = [];
+    let explosions = [];
 
-// Game Dimensions (Virtual resolution for scaling)
-const V_WIDTH = 480;
-const V_HEIGHT = 800;
+    // Spawning timers
+    let planeSpawnTimer = 0;
+    let planeSpawnInterval = 2500; // ms
 
-// Game Objects
-const paddleWidth = 100;
-const paddleHeight = 16;
+    // Input state
+    let isAiming = false;
+    let aimX = VIRTUAL_WIDTH / 2;
+    let aimY = 0;
+    let keys = {};
 
-const player = {
-    x: V_WIDTH / 2 - paddleWidth / 2,
-    y: V_HEIGHT - 60,
-    width: paddleWidth,
-    height: paddleHeight,
-    color: '#00f3ff',
-    score: 0,
-    dx: 0
-};
-
-const ai = {
-    x: V_WIDTH / 2 - paddleWidth / 2,
-    y: 44,
-    width: paddleWidth,
-    height: paddleHeight,
-    color: '#ff007f',
-    score: 0
-};
-
-const ball = {
-    x: V_WIDTH / 2,
-    y: V_HEIGHT / 2,
-    radius: 10,
-    speed: 6,
-    dx: 4,
-    dy: 6,
-    color: '#ffffff'
-};
-
-// Highscore handling
-let highscore = localStorage.getItem('neon_pong_highscore') || 0;
-highscoreEl.textContent = highscore;
-
-// Resize Canvas to fit screen maintaining aspect ratio or filling
-function resizeCanvas() {
-    const containerW = window.innerWidth;
-    const containerH = window.innerHeight;
-
-    // We want to fit V_WIDTH x V_HEIGHT nicely
-    const scaleX = containerW / V_WIDTH;
-    const scaleY = containerH / V_HEIGHT;
-    
-    // On mobile portrait, let's make canvas fit width or height nicely
-    let renderW, renderH;
-    if (containerW < containerH) {
-        // Portrait mobile
-        renderW = containerW;
-        renderH = containerW * (V_HEIGHT / V_WIDTH);
-        if (renderH > containerH) {
-            renderH = containerH;
-            renderW = containerH * (V_WIDTH / V_HEIGHT);
-        }
-    } else {
-        // Landscape / Desktop
-        renderH = containerH;
-        renderW = containerH * (V_WIDTH / V_HEIGHT);
-        if (renderW > containerW) {
-            renderW = containerW;
-            renderH = containerW * (V_HEIGHT / V_WIDTH);
+    // Landscape Silhouette Points
+    const skyline = [];
+    function initSkyline() {
+        skyline.length = 0;
+        let points = 20;
+        let step = VIRTUAL_WIDTH / points;
+        for (let i = 0; i <= points; i++) {
+            let h = 40 + Math.sin(i * 1.5) * 20 + Math.cos(i * 0.8) * 15 + (i === 10 ? 30 : 0);
+            skyline.push({ x: i * step, y: VIRTUAL_HEIGHT - h });
         }
     }
+    initSkyline();
 
-    canvas.style.width = `${renderW}px`;
-    canvas.style.height = `${renderH}px`;
-    canvas.width = V_WIDTH;
-    canvas.height = V_HEIGHT;
-}
+    // Touch & Pointer Event Handlers adhering strictly to instructions:
+    // 1. Berechne bei jedem Tippen als allererstes die exakten Canvas-Koordinaten des Fingers (unter Berücksichtigung von getBoundingClientRect)
+    // 2. Setze den Kanonenwinkel SOFORT ohne Verzögerung direkt auf diesen Punkt
+    // 3. Feuere erst danach den Schuss ab
+    function handleTouchStart(clientX, clientY) {
+        if (gameState !== 'PLAYING') return;
+        isAiming = true;
 
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = VIRTUAL_WIDTH / rect.width;
+        const scaleY = VIRTUAL_HEIGHT / rect.height;
+        aimX = (clientX - rect.left) * scaleX;
+        aimY = (clientY - rect.top) * scaleY;
 
-// Controls state
-const keys = {};
+        let dx = aimX - cannon.x;
+        let dy = aimY - cannon.y;
+        let angle = Math.atan2(dy, dx);
+        if (angle > 0) {
+            angle = angle > Math.PI / 2 ? 0 : -Math.PI;
+        }
+        if (angle < -Math.PI) angle = -Math.PI;
+        if (angle > 0) angle = 0;
 
-window.addEventListener('keydown', (e) => {
-    keys[e.code] = true;
-    if (e.code === 'Space' && gameState === STATE_PLAYING) {
-        togglePause();
+        cannon.targetAngle = angle;
+        cannon.angle = cannon.targetAngle; // SOFORT ohne Verzögerung direkt auf diesen Punkt
+
+        fireBullet();
     }
-});
 
-window.addEventListener('keyup', (e) => {
-    keys[e.code] = false;
-});
+    function handleTouchMove(clientX, clientY) {
+        if (gameState !== 'PLAYING' || !isAiming) return;
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = VIRTUAL_WIDTH / rect.width;
+        const scaleY = VIRTUAL_HEIGHT / rect.height;
+        aimX = (clientX - rect.left) * scaleX;
+        aimY = (clientY - rect.top) * scaleY;
 
-// Touch and Mouse Controls
-let isTouching = false;
+        let dx = aimX - cannon.x;
+        let dy = aimY - cannon.y;
+        let angle = Math.atan2(dy, dx);
+        if (angle > 0) {
+            angle = angle > Math.PI / 2 ? 0 : -Math.PI;
+        }
+        if (angle < -Math.PI) angle = -Math.PI;
+        if (angle > 0) angle = 0;
 
-function handleTouchMove(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = V_WIDTH / rect.width;
-    const touchX = (clientX - rect.left) * scaleX;
-    player.x = touchX - player.width / 2;
-    // Clamp to screen
-    if (player.x < 0) player.x = 0;
-    if (player.x + player.width > V_WIDTH) player.x = V_WIDTH - player.width;
-}
+        cannon.targetAngle = angle;
+    }
 
-canvas.addEventListener('mousemove', (e) => {
-    if (gameState === STATE_PLAYING) {
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (e.touches && e.touches.length > 0) {
+            handleTouchStart(e.touches[0].clientX, e.touches[0].clientY);
+        }
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (e.touches && e.touches.length > 0) {
+            handleTouchMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', () => { isAiming = false; });
+    canvas.addEventListener('touchcancel', () => { isAiming = false; });
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') return; // Handled by touchstart
+        handleTouchStart(e.clientX, e.clientY);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
         handleTouchMove(e.clientX, e.clientY);
-    }
-});
+    });
 
-canvas.addEventListener('touchmove', (e) => {
-    if (gameState === STATE_PLAYING && e.touches.length > 0) {
-        handleTouchMove(e.touches[0].clientX, e.touches[0].clientY);
-        e.preventDefault();
-    }
-}, { passive: false });
+    canvas.addEventListener('pointerup', () => { isAiming = false; });
+    canvas.addEventListener('pointercancel', () => { isAiming = false; });
 
-canvas.addEventListener('touchstart', (e) => {
-    if (gameState === STATE_PLAYING && e.touches.length > 0) {
-        handleTouchMove(e.touches[0].clientX, e.touches[0].clientY);
-        e.preventDefault();
-    }
-}, { passive: false });
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+        keys[e.key] = true;
+        if (gameState === 'PLAYING') {
+            if (e.key === ' ' || e.key === 'ArrowUp') {
+                fireBullet();
+                e.preventDefault();
+            }
+        }
+    });
 
-// Reset Ball
-function resetBall(servingPlayer = 'player') {
-    ball.x = V_WIDTH / 2;
-    ball.y = V_HEIGHT / 2;
-    ball.speed = 6;
-    const angle = (Math.random() * 60 - 30) * Math.PI / 180;
-    ball.dx = ball.speed * Math.sin(angle);
-    ball.dy = (servingPlayer === 'player' ? -1 : 1) * ball.speed * Math.cos(angle);
-}
+    window.addEventListener('keyup', (e) => {
+        keys[e.key] = false;
+    });
 
-// Start Game
-function startGame() {
-    initAudio();
-    player.score = 0;
-    ai.score = 0;
-    playerScoreEl.textContent = player.score;
-    aiScoreEl.textContent = ai.score;
-    player.x = V_WIDTH / 2 - player.width / 2;
-    ai.x = V_WIDTH / 2 - ai.width / 2;
-    resetBall('player');
+    function fireBullet() {
+        const now = performance.now();
+        if (now - cannon.lastShotTime < cannon.shootCooldown) return;
+        cannon.lastShotTime = now;
 
-    startScreen.classList.add('hidden');
-    pauseScreen.classList.add('hidden');
-    gameoverScreen.classList.add('hidden');
-    gameState = STATE_PLAYING;
-}
+        const speed = 10;
+        const vx = Math.cos(cannon.angle) * speed;
+        const vy = Math.sin(cannon.angle) * speed;
 
-function togglePause() {
-    if (gameState === STATE_PLAYING) {
-        gameState = STATE_PAUSED;
-        pauseScreen.classList.remove('hidden');
-    } else if (gameState === STATE_PAUSED) {
-        pauseScreen.classList.add('hidden');
-        gameState = STATE_PLAYING;
-    }
-}
+        bullets.push({
+            x: cannon.x + Math.cos(cannon.angle) * cannon.length,
+            y: cannon.y + Math.sin(cannon.angle) * cannon.length,
+            vx: vx,
+            vy: vy,
+            trail: []
+        });
 
-function gameOver() {
-    gameState = STATE_GAMEOVER;
-    playSound('gameover');
-    finalScoreEl.textContent = player.score;
-
-    if (player.score > highscore) {
-        highscore = player.score;
-        localStorage.setItem('neon_pong_highscore', highscore);
-        highscoreEl.textContent = highscore;
+        // Muzzle flash particles
+        for (let i = 0; i < 5; i++) {
+            particles.push({
+                x: cannon.x + Math.cos(cannon.angle) * cannon.length,
+                y: cannon.y + Math.sin(cannon.angle) * cannon.length,
+                vx: (Math.random() - 0.5) * 4,
+                vy: (Math.random() - 0.5) * 4,
+                color: '#00ffff',
+                life: 15
+            });
+        }
     }
 
-    gameoverScreen.classList.remove('hidden');
-}
+    // Start Game
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+    resumeBtn.addEventListener('click', resumeGame);
+    pauseBtn.addEventListener('click', pauseGame);
 
-// Event Listeners for Buttons
-startBtn.addEventListener('click', startGame);
-pauseBtn.addEventListener('click', togglePause);
-resumeBtn.addEventListener('click', togglePause);
-menuBtn.addEventListener('click', () => {
-    pauseScreen.classList.add('hidden');
-    startScreen.classList.remove('hidden');
-    gameState = STATE_START;
-});
-restartBtn.addEventListener('click', startGame);
-
-// Update Game Logic
-function update() {
-    if (gameState !== STATE_PLAYING) return;
-
-    // Keyboard controls for player
-    const moveSpeed = 8;
-    if (keys['ArrowLeft'] || keys['KeyA']) {
-        player.x -= moveSpeed;
-    }
-    if (keys['ArrowRight'] || keys['KeyD']) {
-        player.x += moveSpeed;
-    }
-    // Clamp player
-    if (player.x < 0) player.x = 0;
-    if (player.x + player.width > V_WIDTH) player.x = V_WIDTH - player.width;
-
-    // AI movement
-    const aiSpeed = 4.5;
-    const aiCenter = ai.x + ai.width / 2;
-    if (aiCenter < ball.x - 10) {
-        ai.x += aiSpeed;
-    } else if (aiCenter > ball.x + 10) {
-        ai.x -= aiSpeed;
-    }
-    // Clamp AI
-    if (ai.x < 0) ai.x = 0;
-    if (ai.x + ai.width > V_WIDTH) ai.x = V_WIDTH - ai.width;
-
-    // Move Ball
-    ball.x += ball.dx;
-    ball.y += ball.dy;
-
-    // Wall collisions (Left / Right)
-    if (ball.x - ball.radius < 0) {
-        ball.x = ball.radius;
-        ball.dx *= -1;
-        playSound('wall');
-    } else if (ball.x + ball.radius > V_WIDTH) {
-        ball.x = V_WIDTH - ball.radius;
-        ball.dx *= -1;
-        playSound('wall');
-    }
-
-    // Player Paddle collision (Bottom)
-    if (
-        ball.y + ball.radius >= player.y &&
-        ball.y - ball.radius <= player.y + player.height &&
-        ball.x >= player.x &&
-        ball.x <= player.x + player.width &&
-        ball.dy > 0
-    ) {
-        playSound('paddle');
-        // Calculate hit position for angle deflection (-1 to 1)
-        let hitPoint = (ball.x - (player.x + player.width / 2)) / (player.width / 2);
-        let angle = hitPoint * (Math.PI / 3); // Max 60 degrees
-
-        ball.speed = Math.min(ball.speed + 0.3, 14);
-        ball.dx = ball.speed * Math.sin(angle);
-        ball.dy = -ball.speed * Math.cos(angle);
+    function startGame() {
+        score = 0;
+        lives = 3;
+        bullets = [];
+        airplanes = [];
+        bombs = [];
+        particles = [];
+        explosions = [];
+        planeSpawnInterval = 2500;
         
-        // Award points for hitting
-        player.score += 1;
-        playerScoreEl.textContent = player.score;
+        scoreEl.textContent = score;
+        updateLivesDisplay();
+
+        startScreen.classList.add('hidden');
+        gameOverScreen.classList.add('hidden');
+        pauseScreen.classList.add('hidden');
+        hud.classList.remove('hidden');
+
+        gameState = 'PLAYING';
     }
 
-    // AI Paddle collision (Top)
-    if (
-        ball.y - ball.radius <= ai.y + ai.height &&
-        ball.y + ball.radius >= ai.y &&
-        ball.x >= ai.x &&
-        ball.x <= ai.x + ai.width &&
-        ball.dy < 0
-    ) {
-        playSound('paddle');
-        let hitPoint = (ball.x - (ai.x + ai.width / 2)) / (ai.width / 2);
-        let angle = hitPoint * (Math.PI / 3);
-
-        ball.speed = Math.min(ball.speed + 0.2, 14);
-        ball.dx = ball.speed * Math.sin(angle);
-        ball.dy = ball.speed * Math.cos(angle);
+    function pauseGame() {
+        if (gameState === 'PLAYING') {
+            gameState = 'PAUSED';
+            pauseScreen.classList.remove('hidden');
+        }
     }
 
-    // Scoring / Game Over
-    // If ball hits bottom (AI scores / Player loses)
-    if (ball.y - ball.radius > V_HEIGHT) {
-        playSound('score');
-        gameOver();
+    function resumeGame() {
+        if (gameState === 'PAUSED') {
+            gameState = 'PLAYING';
+            pauseScreen.classList.add('hidden');
+        }
     }
 
-    // If ball hits top (Player scores against AI)
-    if (ball.y + ball.radius < 0) {
-        playSound('score');
-        player.score += 5; // Bonus points for getting past AI
-        playerScoreEl.textContent = player.score;
-        resetBall('ai');
+    function gameOver() {
+        gameState = 'GAMEOVER';
+        hud.classList.add('hidden');
+        finalScoreEl.textContent = score;
+        if (score > highScore) {
+            highScore = score;
+            localStorage.setItem('flak_highscore', highScore);
+            highScoreEl.textContent = highScore;
+        }
+        finalHighScoreEl.textContent = highScore;
+        gameOverScreen.classList.remove('hidden');
     }
-}
 
-// Render Game Graphics
-function draw() {
-    // Clear canvas
-    ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+    function updateLivesDisplay() {
+        let hearts = '';
+        for (let i = 0; i < lives; i++) hearts += '❤️';
+        livesEl.textContent = hearts;
+    }
 
-    // Draw middle net (Neon dashed line)
-    ctx.strokeStyle = 'rgba(0, 243, 255, 0.15)';
-    ctx.lineWidth = 4;
-    ctx.setLineDash([12, 12]);
-    ctx.beginPath();
-    ctx.moveTo(0, V_HEIGHT / 2);
-    ctx.lineTo(V_WIDTH, V_HEIGHT / 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    // Spawn Airplanes
+    function spawnAirplane(timestamp) {
+        if (timestamp - planeSpawnTimer > planeSpawnInterval) {
+            planeSpawnTimer = timestamp;
+            const fromLeft = Math.random() < 0.5;
+            const y = 80 + Math.random() * 250;
+            const speed = (1.5 + Math.random() * 2) * (fromLeft ? 1 : -1);
+            
+            airplanes.push({
+                x: fromLeft ? -50 : VIRTUAL_WIDTH + 50,
+                y: y,
+                vx: speed,
+                width: 50,
+                height: 20,
+                fromLeft: fromLeft,
+                bombDropped: false,
+                dropX: 100 + Math.random() * (VIRTUAL_WIDTH - 200)
+            });
 
-    // Draw AI Paddle (Top)
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = ai.color;
-    ctx.fillStyle = ai.color;
-    ctx.fillRect(ai.x, ai.y, ai.width, ai.height);
+            if (planeSpawnInterval > 1000) {
+                planeSpawnInterval -= 30;
+            }
+        }
+    }
 
-    // Draw Player Paddle (Bottom)
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = player.color;
-    ctx.fillStyle = player.color;
-    ctx.fillRect(player.x, player.y, player.width, player.height);
+    // Main Game Loop
+    let lastTime = 0;
+    function gameLoop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        let dt = timestamp - lastTime;
+        lastTime = timestamp;
 
-    // Draw Ball
-    ctx.shadowBlur = 20;
-    ctx.shadowColor = ball.color;
-    ctx.fillStyle = ball.color;
-    ctx.beginPath();
-    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
-    ctx.fill();
+        if (gameState === 'PLAYING') {
+            update(timestamp);
+            render();
+        }
 
-    // Reset shadow
-    ctx.shadowBlur = 0;
-}
+        requestAnimationFrame(gameLoop);
+    }
 
-// Main Game Loop
-function gameLoop() {
-    update();
-    draw();
+    function update(timestamp) {
+        // Keyboard aiming support
+        if (keys['ArrowLeft'] || keys['a'] || keys['A']) {
+            cannon.targetAngle -= 0.05;
+        }
+        if (keys['ArrowRight'] || keys['d'] || keys['D']) {
+            cannon.targetAngle += 0.05;
+        }
+        if (cannon.targetAngle < -Math.PI) cannon.targetAngle = -Math.PI;
+        if (cannon.targetAngle > 0) cannon.targetAngle = 0;
+
+        let angleDiff = cannon.targetAngle - cannon.angle;
+        cannon.angle += angleDiff * 0.2;
+
+        spawnAirplane(timestamp);
+
+        // Update Airplanes
+        for (let i = airplanes.length - 1; i >= 0; i--) {
+            let p = airplanes[i];
+            p.x += p.vx;
+
+            if (!p.bombDropped && ((p.fromLeft && p.x >= p.dropX) || (!p.fromLeft && p.x <= p.dropX))) {
+                if (Math.random() < 0.7) {
+                    bombs.push({
+                        x: p.x,
+                        y: p.y + 10,
+                        vx: p.vx * 0.5,
+                        vy: 1.0,
+                        gravity: 0.12
+                    });
+                    p.bombDropped = true;
+                }
+            }
+
+            if ((p.fromLeft && p.x > VIRTUAL_WIDTH + 60) || (!p.fromLeft && p.x < -60)) {
+                airplanes.splice(i, 1);
+            }
+        }
+
+        // Update Bombs
+        for (let i = bombs.length - 1; i >= 0; i--) {
+            let b = bombs[i];
+            b.vy += b.gravity;
+            b.x += b.vx;
+            b.y += b.vy;
+
+            if (b.y >= VIRTUAL_HEIGHT - 50) {
+                createExplosion(b.x, VIRTUAL_HEIGHT - 50, '#ff5500', 30);
+                bombs.splice(i, 1);
+                lives--;
+                updateLivesDisplay();
+                if (lives <= 0) {
+                    gameOver();
+                }
+                continue;
+            }
+
+            let distToBase = Math.hypot(b.x - cannon.x, b.y - cannon.y);
+            if (distToBase < 35) {
+                createExplosion(b.x, b.y, '#ff00ff', 40);
+                bombs.splice(i, 1);
+                lives--;
+                updateLivesDisplay();
+                if (lives <= 0) {
+                    gameOver();
+                }
+                continue;
+            }
+        }
+
+        // Update Bullets
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            let bl = bullets[i];
+            bl.trail.push({ x: bl.x, y: bl.y });
+            if (bl.trail.length > 8) bl.trail.shift();
+
+            bl.x += bl.vx;
+            bl.y += bl.vy;
+
+            if (bl.x < 0 || bl.x > VIRTUAL_WIDTH || bl.y < 0 || bl.y > VIRTUAL_HEIGHT) {
+                bullets.splice(i, 1);
+                continue;
+            }
+
+            let hitPlane = false;
+            for (let j = airplanes.length - 1; j >= 0; j--) {
+                let p = airplanes[j];
+                let dist = Math.hypot(bl.x - p.x, bl.y - p.y);
+                if (dist < 30) {
+                    createExplosion(p.x, p.y, '#00ffff', 25);
+                    airplanes.splice(j, 1);
+                    bullets.splice(i, 1);
+                    score += 100;
+                    scoreEl.textContent = score;
+                    hitPlane = true;
+                    break;
+                }
+            }
+            if (hitPlane) continue;
+
+            for (let j = bombs.length - 1; j >= 0; j--) {
+                let b = bombs[j];
+                let dist = Math.hypot(bl.x - b.x, bl.y - b.y);
+                if (dist < 18) {
+                    createExplosion(b.x, b.y, '#ffff00', 20);
+                    bombs.splice(j, 1);
+                    bullets.splice(i, 1);
+                    score += 200;
+                    scoreEl.textContent = score;
+                    hitPlane = true;
+                    break;
+                }
+            }
+        }
+
+        // Update Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+            let pt = particles[i];
+            pt.x += pt.vx;
+            pt.y += pt.vy;
+            pt.life--;
+            if (pt.life <= 0) {
+                particles.splice(i, 1);
+            }
+        }
+
+        // Update Explosions
+        for (let i = explosions.length - 1; i >= 0; i--) {
+            let ex = explosions[i];
+            ex.radius += ex.growth;
+            ex.alpha -= 0.04;
+            if (ex.alpha <= 0) {
+                explosions.splice(i, 1);
+            }
+        }
+    }
+
+    function createExplosion(x, y, color, maxRadius) {
+        explosions.push({
+            x: x,
+            y: y,
+            radius: 5,
+            growth: 2.5,
+            maxRadius: maxRadius,
+            alpha: 1.0,
+            color: color
+        });
+        for (let i = 0; i < 12; i++) {
+            let angle = Math.random() * Math.PI * 2;
+            let speed = 1 + Math.random() * 3;
+            particles.push({
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                color: color,
+                life: 20 + Math.random() * 10
+            });
+        }
+    }
+
+    function render() {
+        ctx.fillStyle = '#0d0d1a';
+        ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+
+        ctx.fillStyle = 'rgba(0, 255, 255, 0.15)';
+        for (let i = 50; i < VIRTUAL_WIDTH; i += 80) {
+            ctx.fillRect(i, 0, 1, VIRTUAL_HEIGHT);
+        }
+
+        // Skyline
+        ctx.fillStyle = '#080812';
+        ctx.strokeStyle = '#00ffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, VIRTUAL_HEIGHT);
+        skyline.forEach(pt => ctx.lineTo(pt.x, pt.y));
+        ctx.lineTo(VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Flak Base
+        ctx.fillStyle = '#ff00ff';
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = '#ff00ff';
+        ctx.beginPath();
+        ctx.arc(cannon.x, cannon.y, 22, Math.PI, 0, false);
+        ctx.fill();
+
+        // Flak Barrel
+        ctx.strokeStyle = '#00ffff';
+        ctx.shadowColor = '#00ffff';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(cannon.x, cannon.y);
+        ctx.lineTo(cannon.x + Math.cos(cannon.angle) * cannon.length, cannon.y + Math.sin(cannon.angle) * cannon.length);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Bullets
+        bullets.forEach(bl => {
+            ctx.strokeStyle = 'rgba(255, 255, 0, 0.4)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            if (bl.trail.length > 0) {
+                ctx.moveTo(bl.trail[0].x, bl.trail[0].y);
+                bl.trail.forEach(t => ctx.lineTo(t.x, t.y));
+            }
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffff00';
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = '#ffff00';
+            ctx.beginPath();
+            ctx.arc(bl.x, bl.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        });
+
+        // Airplanes
+        airplanes.forEach(p => {
+            ctx.fillStyle = '#ff0055';
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#ff0055';
+            ctx.beginPath();
+            if (p.fromLeft) {
+                ctx.moveTo(p.x - 25, p.y);
+                ctx.lineTo(p.x + 25, p.y - 8);
+                ctx.lineTo(p.x + 25, p.y + 8);
+            } else {
+                ctx.moveTo(p.x + 25, p.y);
+                ctx.lineTo(p.x - 25, p.y - 8);
+                ctx.lineTo(p.x - 25, p.y + 8);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        });
+
+        // Bombs
+        bombs.forEach(b => {
+            ctx.fillStyle = '#ff3300';
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = '#ff3300';
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        });
+
+        // Particles
+        particles.forEach(pt => {
+            ctx.fillStyle = pt.color;
+            ctx.fillRect(pt.x, pt.y, 2, 2);
+        });
+
+        // Explosions
+        explosions.forEach(ex => {
+            ctx.save();
+            ctx.globalAlpha = ex.alpha;
+            ctx.strokeStyle = ex.color;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = ex.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(ex.x, ex.y, ex.radius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        });
+    }
+
     requestAnimationFrame(gameLoop);
-}
-
-requestAnimationFrame(gameLoop);
+});
