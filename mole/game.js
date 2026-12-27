@@ -259,17 +259,18 @@ function startGame() {
         }
     }, 1000);
 
+    // Speed reduced to half: spawn interval 2200ms (was 1100ms)
     moleTimer = setInterval(() => {
         if (!gameActive) return;
         spawnMole();
-    }, 1100);
+    }, 2200);
 
     articleTimer = setInterval(() => {
         if (!gameActive) return;
         currentArticleIndex = (currentArticleIndex + 1) % ggArticles.length;
         updateArticleBanner();
         showFeedback(`Neuer Artikel: ${ggArticles[currentArticleIndex].title}`, 'success');
-    }, 15000);
+    }, 30000); // Also doubled article rotation speed for consistency
 }
 
 // Spawn Mole
@@ -303,8 +304,8 @@ function spawnMole() {
     moleEl.classList.remove('hit', 'correct-hit');
     randomHole.classList.add('up');
 
-    // Pop down timeout
-    const popDownTime = Math.max(1400, 2400 - (60 - timer) * 15); // Gets faster as time ticks down
+    // Pop down timeout (doubled duration so moles stay up twice as long / slower)
+    const popDownTime = Math.max(2800, 4800 - (60 - timer) * 30);
     setTimeout(() => {
         if (!gameActive) return;
         if (randomHole.classList.contains('up')) {

@@ -227,13 +227,27 @@ h1 {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: repeat(3, 1fr);
-    gap: 15px;
-    padding: 15px;
+    gap: 20px 15px;
+    padding: 20px 15px;
     position: relative;
+    align-content: center;
 }
 
 .hole {
     position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 110px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+}
+
+.hole-inner {
+    position: absolute;
+    width: 100%;
+    height: 100%;
     background: radial-gradient(ellipse at center, #05050a 0%, #121224 70%);
     border-radius: 50%;
     border: 3px solid #222244;
@@ -244,38 +258,39 @@ h1 {
     box-shadow: inset 0 10px 15px rgba(0, 0, 0, 0.8), 0 0 10px rgba(0, 243, 255, 0.1);
 }
 
-.dirt {
+.dirt-front {
     position: absolute;
     bottom: 0;
     width: 100%;
     height: 35%;
     background: #18182f;
     border-top: 2px dashed #333366;
-    border-radius: 50% 50% 0 0 / 20% 20% 0 0;
-    z-index: 2;
+    border-radius: 50% 50% 0 0 / 30% 30% 0 0;
+    z-index: 5;
+    pointer-events: none;
 }
 
 .mole {
     position: absolute;
-    bottom: -100px;
+    bottom: -130%;
     width: 80%;
-    height: 130%;
+    height: 120%;
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    transition: bottom 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    z-index: 3;
-    cursor: pointer;
+    transition: bottom 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    z-index: 2;
+    pointer-events: none;
 }
 
 .hole.up .mole {
-    bottom: 10px;
+    bottom: 5px;
 }
 
 .mole-head {
     position: relative;
-    width: 75px;
-    height: 75px;
+    width: 72px;
+    height: 72px;
     background: linear-gradient(135deg, #ffcc00 0%, #ff9900 100%);
     border-radius: 50%;
     display: flex;
@@ -286,28 +301,29 @@ h1 {
 }
 
 .politician-avatar {
-    font-size: 38px;
+    font-size: 36px;
 }
 
 /* Speech Bubble */
 .speech-bubble {
     position: absolute;
-    bottom: 85px;
+    top: -55px;
     left: 50%;
     transform: translateX(-50%) scale(0);
     background: #ffffff;
     color: #111122;
-    padding: 8px 12px;
+    padding: 6px 10px;
     border-radius: 12px;
     font-size: 0.75rem;
     font-weight: bold;
-    width: 150px;
+    width: 165px;
     text-align: center;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.4);
-    z-index: 10;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+    z-index: 100;
     transform-origin: bottom center;
-    transition: transform 0.2s ease;
+    transition: transform 0.25s ease;
     border: 2px solid #00f3ff;
+    pointer-events: none;
 }
 
 .hole.up .speech-bubble {
@@ -378,7 +394,7 @@ h1 {
     z-index: 1000;
     transform: translate(-20%, -80%) rotate(-30deg);
     transition: transform 0.05s ease;
-    display: none; /* Enabled on desktop or touch */
+    display: none;
     filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5));
 }
 
