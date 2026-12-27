@@ -228,8 +228,7 @@ function createPiece(type) {
 }
 
 function getNextPieceType() {
-    const pieces = '1234567';
-    return pieces[(pieces.length * Math.random()) | 0];
+    return Math.floor(Math.random() * 7) + 1;
 }
 
 function drawNextPiece() {
@@ -238,27 +237,29 @@ function drawNextPiece() {
     if (!nextPieceType) return;
 
     const matrix = SHAPES[nextPieceType];
+    if (!matrix) return;
+
     const blockSize = 10;
     const mWidth = matrix[0].length;
     const mHeight = matrix.length;
-    const offsetX = (nextCanvas.width - mWidth * blockSize) / 2 / blockSize;
-    const offsetY = (nextCanvas.height - mHeight * blockSize) / 2 / blockSize;
+    const offsetX = (nextCanvas.width - mWidth * blockSize) / 2;
+    const offsetY = (nextCanvas.height - mHeight * blockSize) / 2;
 
     matrix.forEach((row, y) => {
         row.forEach((value, x) => {
             if (value !== 0) {
                 nextCtx.fillStyle = COLORS[value];
                 nextCtx.fillRect(
-                    (x + offsetX) * blockSize,
-                    (y + offsetY) * blockSize,
+                    offsetX + x * blockSize,
+                    offsetY + y * blockSize,
                     blockSize - 1,
                     blockSize - 1
                 );
                 nextCtx.strokeStyle = '#ffffff';
                 nextCtx.lineWidth = 1;
                 nextCtx.strokeRect(
-                    (x + offsetX) * blockSize + 1,
-                    (y + offsetY) * blockSize + 1,
+                    offsetX + x * blockSize + 1,
+                    offsetY + y * blockSize + 1,
                     blockSize - 3,
                     blockSize - 3
                 );
@@ -463,7 +464,7 @@ function resizeCanvas() {
     const wrapper = document.getElementById('canvas-wrapper');
     const container = document.getElementById('game-container');
     const maxW = container.clientWidth - 20;
-    const maxHeight = container.clientHeight - 180;
+    const maxHeight = container.clientHeight - 170;
 
     let size = Math.floor(Math.min(maxW / COLS, maxHeight / ROWS));
     if (size < 15) size = 15;
@@ -472,8 +473,9 @@ function resizeCanvas() {
     canvas.width = COLS * BLOCK_SIZE;
     canvas.height = ROWS * BLOCK_SIZE;
 
-    // Ensure the purple border of #canvas-wrapper aligns directly with the playable area width
+    // Ensure the purple border of #canvas-wrapper aligns directly with the playable area dimensions
     wrapper.style.width = canvas.width + 'px';
+    wrapper.style.height = canvas.height + 'px';
 }
 
 // Drawing functions

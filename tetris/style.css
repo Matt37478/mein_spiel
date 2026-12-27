@@ -71,11 +71,10 @@ html, body {
 
 #canvas-wrapper {
     position: relative;
-    flex-grow: 1;
+    flex-shrink: 0;
     display: flex;
     justify-content: center;
     align-items: center;
-    max-height: calc(100vh - 160px);
     background: #080812;
     border: 2px solid #ff00ff;
     border-radius: 8px;
