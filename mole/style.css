@@ -1,0 +1,393 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+body {
+    background-color: #0d0d1a;
+    color: #e0e0ff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    touch-action: none;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#game-container {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    height: 100%;
+    max-height: 850px;
+    background: radial-gradient(circle at center, #151530 0%, #080812 100%);
+    box-shadow: 0 0 20px rgba(0, 243, 255, 0.2);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 2px solid #2a2a50;
+}
+
+/* Screens */
+.screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(13, 13, 26, 0.95);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding: 20px;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.screen.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.logo-icon {
+    font-size: 64px;
+    margin-bottom: 10px;
+    text-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+}
+
+h1 {
+    font-size: 2rem;
+    color: #00f3ff;
+    text-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+    margin-bottom: 5px;
+    letter-spacing: 2px;
+}
+
+.subtitle {
+    font-size: 0.95rem;
+    color: #a0a0c0;
+    margin-bottom: 25px;
+}
+
+.instructions-box {
+    background: rgba(30, 30, 60, 0.6);
+    border: 1px solid #4a4ae2;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 30px;
+    text-align: left;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    box-shadow: inset 0 0 10px rgba(74, 74, 226, 0.2);
+}
+
+.instructions-box p {
+    margin-bottom: 8px;
+}
+
+.btn {
+    background: linear-gradient(135deg, #00f3ff 0%, #0066ff 100%);
+    color: #fff;
+    border: none;
+    padding: 14px 32px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    border-radius: 30px;
+    cursor: pointer;
+    box-shadow: 0 0 15px rgba(0, 243, 255, 0.4);
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+    letter-spacing: 1px;
+    margin: 8px 0;
+}
+
+.btn:active {
+    transform: scale(0.95);
+}
+
+.secondary-btn {
+    background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+    box-shadow: 0 0 15px rgba(255, 65, 108, 0.4);
+}
+
+.stats-box {
+    font-size: 1.2rem;
+    margin-bottom: 20px;
+    line-height: 1.8;
+}
+
+#game-over-msg {
+    font-size: 0.95rem;
+    color: #ffaa00;
+    margin-top: 10px;
+    font-style: italic;
+}
+
+/* HUD */
+#game-hud {
+    padding: 12px 15px;
+    background: rgba(10, 10, 25, 0.9);
+    border-bottom: 2px solid #222244;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 10;
+}
+
+.hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1rem;
+    font-weight: bold;
+}
+
+.score-display {
+    color: #00f3ff;
+}
+
+.highscore-display {
+    color: #ffd700;
+}
+
+.icon-btn {
+    background: none;
+    border: 1px solid #444488;
+    color: #fff;
+    font-size: 1rem;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.hud-middle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.95rem;
+}
+
+.lives-display {
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+}
+
+.timer-display {
+    color: #ff416c;
+    font-weight: bold;
+}
+
+/* Article Banner */
+#article-banner {
+    background: linear-gradient(135deg, #1f1f40 0%, #2a1f40 100%);
+    border: 1px solid #8a2be2;
+    border-radius: 8px;
+    padding: 8px 12px;
+    text-align: center;
+    box-shadow: 0 0 10px rgba(138, 43, 226, 0.3);
+}
+
+#article-title {
+    font-size: 0.85rem;
+    font-weight: bold;
+    color: #dda0dd;
+    margin-bottom: 2px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+#article-desc {
+    font-size: 0.9rem;
+    color: #fff;
+    font-style: italic;
+    margin-bottom: 3px;
+}
+
+#article-hint {
+    font-size: 0.75rem;
+    color: #00ffcc;
+}
+
+/* Mole Grid */
+#mole-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 15px;
+    padding: 15px;
+    position: relative;
+}
+
+.hole {
+    position: relative;
+    background: radial-gradient(ellipse at center, #05050a 0%, #121224 70%);
+    border-radius: 50%;
+    border: 3px solid #222244;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    box-shadow: inset 0 10px 15px rgba(0, 0, 0, 0.8), 0 0 10px rgba(0, 243, 255, 0.1);
+}
+
+.dirt {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 35%;
+    background: #18182f;
+    border-top: 2px dashed #333366;
+    border-radius: 50% 50% 0 0 / 20% 20% 0 0;
+    z-index: 2;
+}
+
+.mole {
+    position: absolute;
+    bottom: -100px;
+    width: 80%;
+    height: 130%;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    transition: bottom 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    z-index: 3;
+    cursor: pointer;
+}
+
+.hole.up .mole {
+    bottom: 10px;
+}
+
+.mole-head {
+    position: relative;
+    width: 75px;
+    height: 75px;
+    background: linear-gradient(135deg, #ffcc00 0%, #ff9900 100%);
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5), inset 0 -5px 10px rgba(0,0,0,0.2);
+    border: 2px solid #ffeedd;
+}
+
+.politician-avatar {
+    font-size: 38px;
+}
+
+/* Speech Bubble */
+.speech-bubble {
+    position: absolute;
+    bottom: 85px;
+    left: 50%;
+    transform: translateX(-50%) scale(0);
+    background: #ffffff;
+    color: #111122;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    width: 150px;
+    text-align: center;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+    z-index: 10;
+    transform-origin: bottom center;
+    transition: transform 0.2s ease;
+    border: 2px solid #00f3ff;
+}
+
+.hole.up .speech-bubble {
+    transform: translateX(-50%) scale(1);
+}
+
+.speech-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 8px 6px 0;
+    border-style: solid;
+    border-color: #ffffff transparent;
+    display: block;
+    width: 0;
+}
+
+.bubble-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+/* Mole states on hit */
+.mole.hit .mole-head {
+    background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+    transform: scale(0.9);
+}
+
+.mole.correct-hit .mole-head {
+    background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+}
+
+/* Floating Feedback */
+#feedback-popup {
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    font-size: 1.5rem;
+    font-weight: bold;
+    padding: 10px 20px;
+    border-radius: 20px;
+    z-index: 50;
+    pointer-events: none;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    opacity: 0;
+    text-align: center;
+    white-space: nowrap;
+    text-shadow: 0 2px 5px rgba(0,0,0,0.5);
+}
+
+#feedback-popup.show {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+}
+
+/* Richterhammer */
+#hammer {
+    position: fixed;
+    font-size: 40px;
+    pointer-events: none;
+    z-index: 1000;
+    transform: translate(-20%, -80%) rotate(-30deg);
+    transition: transform 0.05s ease;
+    display: none; /* Enabled on desktop or touch */
+    filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5));
+}
+
+#hammer.swing {
+    transform: translate(-20%, -80%) rotate(25deg) scale(1.1);
+}
+
+@media (min-width: 600px) {
+    #hammer {
+        display: block;
+    }
+}

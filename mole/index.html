@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rechtsstaats-Maulwurf: Der Richterhammer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-container">
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen active">
+            <div class="logo-icon">⚖️🔨</div>
+            <h1>RECHTSSTAATS<br>WÄCHTER</h1>
+            <p class="subtitle">Das Maulwurf-Spiel für Verfassungstreue</p>
+            <div class="instructions-box">
+                <p><strong>So wird gespielt:</strong></p>
+                <p>Jede Runde gilt ein anderer <strong>Grundgesetz-Artikel</strong>.</p>
+                <p> Politiker-Maulwürfe tauchen auf mit politischen Forderungen.</p>
+                <p>🔴 <strong>Hau zu (mit dem Richterhammer),</strong> wenn die Forderung gegen den Artikel verstößt!</p>
+                <p>🟢 <strong>Lass sie in Ruhe,</strong> wenn sie verfassungskonform ist!</p>
+            </div>
+            <button id="start-btn" class="btn primary-btn">SPIEL STARTEN</button>
+        </div>
+
+        <!-- Pause Screen -->
+        <div id="pause-screen" class="screen">
+            <h2>SPIEL PAUSIERT</h2>
+            <button id="resume-btn" class="btn primary-btn">WEITERMACHEN</button>
+            <button id="restart-from-pause-btn" class="btn secondary-btn">NEUSTART</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="game-over-screen" class="screen">
+            <h2>SPIEL VORBEI</h2>
+            <div class="stats-box">
+                <p>Punktzahl: <span id="final-score">0</span></p>
+                <p>Highscore: <span id="final-highscore">0</span></p>
+                <p id="game-over-msg">Der Rechtsstaat wurde hart auf die Probe gestellt!</p>
+            </div>
+            <button id="restart-btn" class="btn primary-btn">ERNEUT SPIELEN</button>
+        </div>
+
+        <!-- Main Game UI -->
+        <div id="game-hud">
+            <div class="hud-top">
+                <div class="score-display">Punkte: <span id="score">0</span></div>
+                <div class="highscore-display">High: <span id="highscore">0</span></div>
+                <button id="pause-btn" class="icon-btn">⏸️</button>
+            </div>
+            
+            <div class="hud-middle">
+                <div class="lives-display">
+                    <span class="heart">❤️</span><span class="heart">❤️</span><span class="heart">❤️</span>
+                </div>
+                <div class="timer-display">Zeit: <span id="timer">60</span>s</div>
+            </div>
+
+            <!-- Grundgesetz Article Banner -->
+            <div id="article-banner">
+                <div id="article-title">ARTIKEL 1 GG: Menschenwürde</div>
+                <div id="article-desc">„Die Würde des Menschen ist unantastbar.“</div>
+                <div id="article-hint">⚠️ Verboten: Entwürdigung, Folter, Ungleichbehandlung der Würde!</div>
+            </div>
+        </div>
+
+        <!-- Whac-a-Mole Grid -->
+        <div id="mole-grid">
+            <!-- 6 Holes (2x3 or 3x2 depending on screen) -->
+            <div class="hole" data-index="0">
+                <div class="dirt"></div>
+                <div class="mole">
+                    <div class="mole-head">
+                        <span class="politician-avatar">👤</span>
+                        <div class="speech-bubble">
+                            <span class="bubble-text">Forderung...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="hole" data-index="1">
+                <div class="dirt"></div>
+                <div class="mole">
+                    <div class="mole-head">
+                        <span class="politician-avatar">👤</span>
+                        <div class="speech-bubble">
+                            <span class="bubble-text">Forderung...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="hole" data-index="2">
+                <div class="dirt"></div>
+                <div class="mole">
+                    <div class="mole-head">
+                        <span class="politician-avatar">👤</span>
+                        <div class="speech-bubble">
+                            <span class="bubble-text">Forderung...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="hole" data-index="3">
+                <div class="dirt"></div>
+                <div class="mole">
+                    <div class="mole-head">
+                        <span class="politician-avatar">👤</span>
+                        <div class="speech-bubble">
+                            <span class="bubble-text">Forderung...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="hole" data-index="4">
+                <div class="dirt"></div>
+                <div class="mole">
+                    <div class="mole-head">
+                        <span class="politician-avatar">👤</span>
+                        <div class="speech-bubble">
+                            <span class="bubble-text">Forderung...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="hole" data-index="5">
+                <div class="dirt"></div>
+                <div class="mole">
+                    <div class="mole-head">
+                        <span class="politician-avatar">👤</span>
+                        <div class="speech-bubble">
+                            <span class="bubble-text">Forderung...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating Feedback Text (e.g. "+10 Richtig!", "-10 Falsch!") -->
+        <div id="feedback-popup"></div>
+
+        <!-- Custom Richterhammer Cursor / Overlay -->
+        <div id="hammer">🔨</div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
