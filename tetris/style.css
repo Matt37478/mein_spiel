@@ -31,14 +31,15 @@ html, body {
 
 #ui-header {
     display: flex;
-    justify-content: space-around;
+    justify-content: space-between;
     width: 100%;
     background: rgba(20, 20, 40, 0.8);
     border: 2px solid #00ffff;
     border-radius: 8px;
-    padding: 8px 4px;
+    padding: 6px 8px;
     box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
     margin-bottom: 5px;
+    align-items: center;
 }
 
 .stat-box {
@@ -48,16 +49,24 @@ html, body {
 }
 
 .stat-box .label {
-    font-size: 0.65rem;
+    font-size: 0.6rem;
     color: #a0a0ff;
-    letter-spacing: 1px;
+    letter-spacing: 0.5px;
 }
 
 .stat-box .value {
-    font-size: 1.1rem;
+    font-size: 1.0rem;
     font-weight: bold;
     color: #00ffff;
     text-shadow: 0 0 5px rgba(0, 255, 255, 0.5);
+}
+
+#next-canvas {
+    width: 36px;
+    height: 36px;
+    display: block;
+    background: #05050a;
+    border-radius: 4px;
 }
 
 #canvas-wrapper {
@@ -66,13 +75,13 @@ html, body {
     display: flex;
     justify-content: center;
     align-items: center;
-    width: 100%;
     max-height: calc(100vh - 160px);
     background: #080812;
     border: 2px solid #ff00ff;
     border-radius: 8px;
     box-shadow: 0 0 15px rgba(255, 0, 255, 0.3);
     overflow: hidden;
+    margin: 0 auto;
 }
 
 canvas {

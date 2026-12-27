@@ -3,6 +3,9 @@
 const canvas = document.getElementById('tetris-canvas');
 const ctx = canvas.getContext('2d');
 
+const nextCanvas = document.getElementById('next-canvas');
+const nextCtx = nextCanvas.getContext('2d');
+
 const scoreEl = document.getElementById('score');
 const highscoreEl = document.getElementById('highscore');
 const riskEl = document.getElementById('risk-counter');
@@ -59,8 +62,9 @@ let lastTime = 0;
 
 // Rising Floor Mechanic state
 let riseProgress = 0.0; // 0.0 to 1.0
+let nextPieceType = null;
 
-// Audio Context for Web Audio API sound effects
+// Audio Context for Web Audio API sound effects & chiptune music
 let audioCtx = null;
 
 function initAudio() {
@@ -134,6 +138,75 @@ function playSound(type) {
     }
 }
 
+// Chiptune Music Engine (speeds up with debt / deficit, reaching ~2x speed at defeat)
+const chiptuneNotes = [
+    220, 0, 220, 330, 440, 0, 330, 220,
+    196, 0, 196, 293, 392, 0, 293, 196,
+    174, 0, 174, 261, 349, 0, 261, 174,
+    164, 196, 220, 246, 261, 293, 329, 349
+];
+
+let musicTimer = null;
+let musicStep = 0;
+let isMusicPlaying = false;
+
+function startChiptuneMusic() {
+    if (isMusicPlaying) return;
+    isMusicPlaying = true;
+    musicStep = 0;
+    playNextMusicStep();
+}
+
+function stopChiptuneMusic() {
+    isMusicPlaying = false;
+    if (musicTimer) {
+        clearTimeout(musicTimer);
+        musicTimer = null;
+    }
+}
+
+function playNextMusicStep() {
+    if (!isMusicPlaying || !gameStarted || isPaused || isGameOver) {
+        stopChiptuneMusic();
+        return;
+    }
+
+    try {
+        if (audioCtx && audioCtx.state === 'running') {
+            const freq = chiptuneNotes[musicStep % chiptuneNotes.length];
+            if (freq > 0) {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                
+                gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.12);
+            }
+        }
+    } catch (e) {
+        // Ignore audio errors
+    }
+
+    musicStep++;
+
+    // Calculate tempo based on debt / deficit (reaches ~2x speed at high debt/defeat)
+    const uncleared = countUnclearedBlocks();
+    const credit = 20 - uncleared;
+    const debt = Math.max(0, 20 - credit);
+    const speedMultiplier = 1.0 + Math.min(1.0, debt / 20);
+    const baseInterval = 140;
+    const interval = baseInterval / speedMultiplier;
+
+    musicTimer = setTimeout(playNextMusicStep, interval);
+}
+
 // Player Object
 const player = {
     pos: { x: 0, y: 0 },
@@ -154,18 +227,61 @@ function createPiece(type) {
     return SHAPES[type];
 }
 
-function playerReset() {
+function getNextPieceType() {
     const pieces = '1234567';
-    const type = pieces[(pieces.length * Math.random()) | 0];
-    player.matrix = createPiece(type);
-    player.type = type;
+    return pieces[(pieces.length * Math.random()) | 0];
+}
+
+function drawNextPiece() {
+    nextCtx.fillStyle = '#05050a';
+    nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+    if (!nextPieceType) return;
+
+    const matrix = SHAPES[nextPieceType];
+    const blockSize = 10;
+    const mWidth = matrix[0].length;
+    const mHeight = matrix.length;
+    const offsetX = (nextCanvas.width - mWidth * blockSize) / 2 / blockSize;
+    const offsetY = (nextCanvas.height - mHeight * blockSize) / 2 / blockSize;
+
+    matrix.forEach((row, y) => {
+        row.forEach((value, x) => {
+            if (value !== 0) {
+                nextCtx.fillStyle = COLORS[value];
+                nextCtx.fillRect(
+                    (x + offsetX) * blockSize,
+                    (y + offsetY) * blockSize,
+                    blockSize - 1,
+                    blockSize - 1
+                );
+                nextCtx.strokeStyle = '#ffffff';
+                nextCtx.lineWidth = 1;
+                nextCtx.strokeRect(
+                    (x + offsetX) * blockSize + 1,
+                    (y + offsetY) * blockSize + 1,
+                    blockSize - 3,
+                    blockSize - 3
+                );
+            }
+        });
+    });
+}
+
+function playerReset() {
+    if (!nextPieceType) {
+        nextPieceType = getNextPieceType();
+    }
+    player.type = nextPieceType;
+    player.matrix = createPiece(player.type);
+    nextPieceType = getNextPieceType();
+
     player.pos.y = 0;
     player.pos.x = ((COLS / 2) | 0) - ((player.matrix[0].length / 2) | 0);
 
-    // Check game over on spawn
     if (collide(grid, player)) {
         gameOver();
     }
+    drawNextPiece();
 }
 
 function collide(arena, player) {
@@ -300,7 +416,7 @@ function triggerRisingFloor() {
     }
     grid.push(newRow);
 
-    // Shift active player up with the rising floor so they don't sink or get stuck
+    // Shift active player up with the rising floor
     player.pos.y--;
     if (collide(grid, player)) {
         player.pos.y++;
@@ -326,10 +442,9 @@ function arenaSweep() {
     }
 
     if (rowCount > 0) {
-        score += rowCount * 100 * rowCount; // bonus for multi-lines
+        score += rowCount * 100 * rowCount;
         updateScore();
         playSound('clear');
-        // Reduce rise progress slightly as reward for clearing lines
         riseProgress = Math.max(0, riseProgress - (rowCount * 0.25));
     }
 }
@@ -343,23 +458,26 @@ function updateScore() {
     highscoreEl.innerText = highscore;
 }
 
-// Canvas sizing
+// Canvas sizing & board border alignment
 function resizeCanvas() {
     const wrapper = document.getElementById('canvas-wrapper');
-    const maxWidth = wrapper.clientWidth - 4;
-    const maxHeight = wrapper.clientHeight - 4;
+    const container = document.getElementById('game-container');
+    const maxW = container.clientWidth - 20;
+    const maxHeight = container.clientHeight - 180;
 
-    // Calculate block size based on 10x20 ratio
-    let size = Math.floor(Math.min(maxWidth / COLS, maxHeight / ROWS));
+    let size = Math.floor(Math.min(maxW / COLS, maxHeight / ROWS));
     if (size < 15) size = 15;
     BLOCK_SIZE = size;
 
     canvas.width = COLS * BLOCK_SIZE;
     canvas.height = ROWS * BLOCK_SIZE;
+
+    // Ensure the purple border of #canvas-wrapper aligns directly with the playable area width
+    wrapper.style.width = canvas.width + 'px';
 }
 
 // Drawing functions
-function drawMatrix(matrix, offset, isGhost = false) {
+function drawMatrix(matrix, offset) {
     matrix.forEach((row, y) => {
         row.forEach((value, x) => {
             if (value !== 0) {
@@ -429,7 +547,6 @@ function draw() {
     }
 
     // Draw rising floor hazard indicator at the bottom
-    const hazardHeight = 6;
     ctx.fillStyle = `rgba(255, 0, 85, ${0.2 + riseProgress * 0.4})`;
     ctx.fillRect(0, canvas.height - (riseProgress * BLOCK_SIZE), canvas.width, 3);
 }
@@ -483,9 +600,11 @@ function startGame() {
     gameoverScreen.classList.add('hidden');
     pauseScreen.classList.add('hidden');
 
+    nextPieceType = getNextPieceType();
     resizeCanvas();
     playerReset();
     lastTime = performance.now();
+    startChiptuneMusic();
     requestAnimationFrame(update);
 }
 
@@ -493,9 +612,11 @@ function pauseGame() {
     if (!gameStarted || isGameOver) return;
     isPaused = !isPaused;
     if (isPaused) {
+        stopChiptuneMusic();
         pauseScreen.classList.remove('hidden');
     } else {
         pauseScreen.classList.add('hidden');
+        startChiptuneMusic();
         lastTime = performance.now();
         requestAnimationFrame(update);
     }
@@ -504,6 +625,7 @@ function pauseGame() {
 function gameOver() {
     isGameOver = true;
     gameStarted = false;
+    stopChiptuneMusic();
     playSound('gameover');
     finalScoreEl.innerText = score;
     gameoverScreen.classList.remove('hidden');
@@ -531,7 +653,7 @@ document.addEventListener('keydown', event => {
         playerDrop();
     } else if (event.key === 'ArrowUp') {
         playerRotate(1);
-    } else if (event.key === ' ') {
+    } else if (event.key === ' ' || event.key === 'Spacebar') {
         playerHardDrop();
     } else if (event.key === 'p' || event.key === 'P') {
         pauseGame();
@@ -556,4 +678,6 @@ window.addEventListener('resize', () => {
 resizeCanvas();
 highscoreEl.innerText = highscore;
 riskEl.innerText = 20;
+nextPieceType = getNextPieceType();
+drawNextPiece();
 draw();
