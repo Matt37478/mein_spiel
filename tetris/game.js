@@ -173,9 +173,17 @@ function collide(arena, player) {
     const o = player.pos;
     for (let y = 0; y < m.length; ++y) {
         for (let x = 0; x < m[y].length; ++x) {
-            if (m[y][x] !== 0 &&
-               (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
-                return true;
+            if (m[y][x] !== 0) {
+                const targetX = x + o.x;
+                const targetY = y + o.y;
+                if (
+                    targetX < 0 ||
+                    targetX >= COLS ||
+                    targetY >= ROWS ||
+                    (targetY >= 0 && arena[targetY][targetX] !== 0)
+                ) {
+                    return true;
+                }
             }
         }
     }
@@ -186,7 +194,9 @@ function merge(arena, player) {
     player.matrix.forEach((row, y) => {
         row.forEach((value, x) => {
             if (value !== 0) {
-                arena[y + player.pos.y][x + player.pos.x] = value;
+                if (y + player.pos.y >= 0 && y + player.pos.y < ROWS && x + player.pos.x >= 0 && x + player.pos.x < COLS) {
+                    arena[y + player.pos.y][x + player.pos.x] = value;
+                }
             }
         });
     });
@@ -289,6 +299,15 @@ function triggerRisingFloor() {
         newRow[holeX] = 0;
     }
     grid.push(newRow);
+
+    // Shift active player up with the rising floor so they don't sink or get stuck
+    player.pos.y--;
+    if (collide(grid, player)) {
+        player.pos.y++;
+        gameOver();
+        return;
+    }
+
     playSound('rise');
 }
 
@@ -427,19 +446,21 @@ function update(time = 0) {
         playerDrop();
     }
 
-    // Rising Floor Mechanic:
-    // All uncleared segments add up and determine the speed at which the floor rises
+    // Rising Floor Mechanic (Schulden / Schuldzinsen):
     const uncleared = countUnclearedBlocks();
     riskEl.innerText = uncleared;
 
-    // Rise speed formula: base increment + factor * uncleared blocks
-    // Higher uncleared blocks -> faster rise progress!
-    const riseSpeed = 0.00015 + (uncleared * 0.000035);
-    riseProgress += riseSpeed * deltaTime;
+    if (uncleared > 0) {
+        // Growth proportional to Schulden (Schuldzinsen), reduced by factor 10 compared to previous speed
+        const riseSpeed = uncleared * 0.0000035;
+        riseProgress += riseSpeed * deltaTime;
 
-    if (riseProgress >= 1.0) {
-        riseProgress = 0;
-        triggerRisingFloor();
+        if (riseProgress >= 1.0) {
+            riseProgress = 0;
+            triggerRisingFloor();
+        }
+    } else {
+        riseProgress = 0; // Wenn unten nichts ist, soll auch noch nichts anwachsen.
     }
 
     draw();
