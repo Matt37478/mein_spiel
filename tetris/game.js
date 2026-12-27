@@ -446,13 +446,14 @@ function update(time = 0) {
         playerDrop();
     }
 
-    // Rising Floor Mechanic (Schulden / Schuldzinsen):
+    // Rising Floor Mechanic (Guthaben):
     const uncleared = countUnclearedBlocks();
-    riskEl.innerText = uncleared;
+    const credit = 20 - uncleared;
+    riskEl.innerText = credit;
 
-    if (uncleared > 0) {
-        // Growth proportional to Schulden (Schuldzinsen), reduced by factor 10 compared to previous speed
-        const riseSpeed = uncleared * 0.0000035;
+    if (credit < 0) {
+        const deficit = -credit;
+        const riseSpeed = deficit * 0.000005;
         riseProgress += riseSpeed * deltaTime;
 
         if (riseProgress >= 1.0) {
@@ -460,7 +461,7 @@ function update(time = 0) {
             triggerRisingFloor();
         }
     } else {
-        riseProgress = 0; // Wenn unten nichts ist, soll auch noch nichts anwachsen.
+        riseProgress = 0;
     }
 
     draw();
@@ -473,6 +474,7 @@ function startGame() {
     score = 0;
     riseProgress = 0;
     updateScore();
+    riskEl.innerText = 20;
     isGameOver = false;
     isPaused = false;
     gameStarted = true;
@@ -553,4 +555,5 @@ window.addEventListener('resize', () => {
 // Initial load setup
 resizeCanvas();
 highscoreEl.innerText = highscore;
+riskEl.innerText = 20;
 draw();
