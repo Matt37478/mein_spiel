@@ -4,5 +4,6 @@
 .gemini/
 gemini-artifacts/
 flak/
+tetris/
 .github/
 README.md
