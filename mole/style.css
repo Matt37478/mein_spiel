@@ -15,6 +15,7 @@ body {
     touch-action: none;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -134,13 +135,14 @@ h1 {
 
 /* HUD */
 #game-hud {
-    padding: 12px 15px;
+    padding: 10px 14px;
     background: rgba(10, 10, 25, 0.9);
     border-bottom: 2px solid #222244;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    z-index: 10;
+    gap: 6px;
+    z-index: 20;
+    flex-shrink: 0;
 }
 
 .hud-top {
@@ -195,7 +197,7 @@ h1 {
     background: linear-gradient(135deg, #1f1f40 0%, #2a1f40 100%);
     border: 1px solid #8a2be2;
     border-radius: 8px;
-    padding: 8px 12px;
+    padding: 7px 10px;
     text-align: center;
     box-shadow: 0 0 10px rgba(138, 43, 226, 0.3);
 }
@@ -210,156 +212,245 @@ h1 {
 }
 
 #article-desc {
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     color: #fff;
     font-style: italic;
-    margin-bottom: 3px;
+    margin-bottom: 2px;
 }
 
 #article-hint {
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     color: #00ffcc;
 }
 
-/* Mole Grid & 3-Layer Hole Architecture */
+/* Mole Grid & Clipped Hole Architecture */
 #mole-grid {
     flex: 1;
+    min-height: 0;
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: repeat(3, 1fr);
-    gap: 15px 15px;
-    padding: 15px;
+    gap: 8px 10px;
+    padding: 14px 12px 10px;
     position: relative;
-    align-content: center;
+    align-items: end;
     justify-items: center;
 }
 
 .hole {
     position: relative;
-    width: 96px;
-    height: 96px;
+    width: 100%;
+    max-width: 180px;
+    height: 100%;
     display: flex;
     justify-content: center;
-    align-items: center;
+    align-items: flex-end;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 }
 
-/* Hole rim components */
-.hole-rim-back,
+/* 1. Unterer Layer: Dunkles Perspektiv-Loch */
+.hole-rim-back {
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 96px;
+    height: 36px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, #030308 45%, #111126 100%);
+    border: 3px solid #2b2b58;
+    box-shadow: inset 0 8px 12px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 243, 255, 0.15);
+    z-index: 1;
+    pointer-events: none;
+}
+
+/* 2. Clipping-Container: Verhindert, dass der Smiley unter dem Loch herausragt */
+.mole-clip {
+    position: absolute;
+    bottom: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90px;
+    height: 96px;
+    border-bottom-left-radius: 45px 15px;
+    border-bottom-right-radius: 45px 15px;
+    overflow: hidden;
+    z-index: 2;
+    pointer-events: none;
+}
+
+/* 3. Oberer Layer: Vordere Loch-Kante */
 .hole-rim-front {
     position: absolute;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
     width: 96px;
-    height: 48px;
-    left: 0;
-    pointer-events: none;
-    box-sizing: border-box;
-    background: radial-gradient(ellipse at center, #05050a 0%, #121224 80%);
-}
-
-/* 1. Unterer Layer: Obere Hälfte des Loch-Rands (wird vom Smiley verdeckt, wenn er hochkommt) */
-.hole-rim-back {
-    top: 0;
-    border-top-left-radius: 48px;
-    border-top-right-radius: 48px;
-    border: 3px solid #222244;
-    border-bottom: none;
-    z-index: 1;
-    box-shadow: inset 0 8px 12px rgba(0, 0, 0, 0.8);
-}
-
-/* 3. Oberer Layer: Untere Hälfte des Loch-Rands (verdeckt den Smiley, wenn er unten ist) */
-.hole-rim-front {
-    bottom: 0;
-    border-bottom-left-radius: 48px;
-    border-bottom-right-radius: 48px;
-    border: 3px solid #222244;
+    height: 18px;
+    border-bottom-left-radius: 48px 18px;
+    border-bottom-right-radius: 48px 18px;
+    border: 3px solid #3a3a7a;
     border-top: none;
+    background: linear-gradient(to bottom, transparent 0%, rgba(8, 8, 20, 0.45) 100%);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65);
     z-index: 3;
-    box-shadow: inset 0 -8px 12px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
 }
 
-/* 2. Mittlerer Layer: Der Smiley / Maulwurf */
+/* Smiley / Maulwurf: Unsichtbar, bis .hole.up aktiv ist */
 .mole {
     position: absolute;
-    bottom: 12px;
-    width: 84px;
-    height: 84px;
+    bottom: 0;
+    left: 50%;
+    width: 64px;
+    height: 64px;
     display: flex;
     justify-content: center;
     align-items: center;
-    z-index: 2;
-    transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    transform: translateY(115%);
+    transform: translate(-50%, 105%);
+    opacity: 0;
+    visibility: hidden;
     pointer-events: none;
+    transition: transform 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+                opacity 0.14s ease,
+                visibility 0s linear 0.22s;
 }
 
 .hole.up .mole {
-    transform: translateY(-26px);
+    transform: translate(-50%, -8px);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+                opacity 0.12s ease,
+                visibility 0s linear 0s;
 }
 
 .mole-head {
     position: relative;
-    width: 84px;
-    height: 84px;
+    width: 100%;
+    height: 100%;
     background: linear-gradient(135deg, #ffcc00 0%, #ff9900 100%);
     border-radius: 50%;
     display: flex;
     justify-content: center;
     align-items: center;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5), inset 0 -5px 10px rgba(0,0,0,0.2);
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.5), inset 0 -5px 8px rgba(0, 0, 0, 0.2);
     border: 2px solid #ffeedd;
 }
 
 .politician-avatar {
-    font-size: 42px;
+    font-size: 34px;
+    line-height: 1;
 }
 
-/* Speech Bubble */
+/* Speech Bubble direkt ueber dem aufgetauchten Smiley */
 .speech-bubble {
     position: absolute;
-    top: -55px;
+    bottom: 86px;
     left: 50%;
     transform: translateX(-50%) scale(0);
     background: #ffffff;
     color: #111122;
-    padding: 6px 10px;
-    border-radius: 12px;
-    font-size: 0.75rem;
+    padding: 5px 8px;
+    border-radius: 10px;
+    font-size: 0.72rem;
+    line-height: 1.2;
     font-weight: bold;
-    width: 165px;
+    width: min(162px, 44vw);
     text-align: center;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
-    z-index: 100;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    z-index: 10;
     transform-origin: bottom center;
-    transition: transform 0.25s ease;
+    transition: transform 0.22s ease, opacity 0.15s ease;
+    opacity: 0;
     border: 2px solid #00f3ff;
     pointer-events: none;
 }
 
 .hole.up .speech-bubble {
     transform: translateX(-50%) scale(1);
+    opacity: 1;
+}
+
+.speech-bubble::before {
+    content: '';
+    position: absolute;
+    bottom: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 8px 7px 0;
+    border-style: solid;
+    border-color: #00f3ff transparent transparent;
+    display: block;
+    width: 0;
 }
 
 .speech-bubble::after {
     content: '';
     position: absolute;
-    bottom: -8px;
+    bottom: -7px;
     left: 50%;
     transform: translateX(-50%);
-    border-width: 8px 6px 0;
+    border-width: 7px 5px 0;
     border-style: solid;
-    border-color: #ffffff transparent;
+    border-color: #ffffff transparent transparent;
     display: block;
     width: 0;
 }
 
 .bubble-text {
-    display: block;
+    display: -webkit-box;
     overflow: hidden;
     text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
+}
+
+@media (min-height: 740px) {
+    #mole-grid {
+        gap: 12px 12px;
+        padding: 16px 14px 14px;
+    }
+
+    .hole-rim-back {
+        width: 110px;
+        height: 42px;
+    }
+
+    .mole-clip {
+        width: 104px;
+        height: 112px;
+        border-bottom-left-radius: 52px 18px;
+        border-bottom-right-radius: 52px 18px;
+    }
+
+    .hole-rim-front {
+        width: 110px;
+        height: 21px;
+        border-bottom-left-radius: 55px 21px;
+        border-bottom-right-radius: 55px 21px;
+    }
+
+    .mole {
+        width: 74px;
+        height: 74px;
+    }
+
+    .hole.up .mole {
+        transform: translate(-50%, -10px);
+    }
+
+    .politician-avatar {
+        font-size: 40px;
+    }
+
+    .speech-bubble {
+        bottom: 100px;
+        font-size: 0.76rem;
+        width: min(174px, 44vw);
+    }
 }
 
 /* Mole states on hit */
