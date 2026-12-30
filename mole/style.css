@@ -221,76 +221,86 @@ h1 {
     color: #00ffcc;
 }
 
-/* Mole Grid */
+/* Mole Grid & 3-Layer Hole Architecture */
 #mole-grid {
     flex: 1;
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: repeat(3, 1fr);
-    gap: 20px 15px;
-    padding: 20px 15px;
+    gap: 15px 15px;
+    padding: 15px;
     position: relative;
     align-content: center;
+    justify-items: center;
 }
 
 .hole {
     position: relative;
-    width: 100%;
-    height: 100%;
-    min-height: 110px;
+    width: 96px;
+    height: 96px;
     display: flex;
     justify-content: center;
     align-items: center;
     cursor: pointer;
 }
 
-.hole-inner {
+/* Hole rim components */
+.hole-rim-back,
+.hole-rim-front {
     position: absolute;
-    width: 100%;
-    height: 100%;
-    background: radial-gradient(ellipse at center, #05050a 0%, #121224 70%);
-    border-radius: 50%;
-    border: 3px solid #222244;
-    overflow: hidden;
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    box-shadow: inset 0 10px 15px rgba(0, 0, 0, 0.8), 0 0 10px rgba(0, 243, 255, 0.1);
-}
-
-.dirt-front {
-    position: absolute;
-    bottom: 0;
-    width: 100%;
-    height: 35%;
-    background: #18182f;
-    border-top: 2px dashed #333366;
-    border-radius: 50% 50% 0 0 / 30% 30% 0 0;
-    z-index: 5;
+    width: 96px;
+    height: 48px;
+    left: 0;
     pointer-events: none;
+    box-sizing: border-box;
+    background: radial-gradient(ellipse at center, #05050a 0%, #121224 80%);
 }
 
+/* 1. Unterer Layer: Obere Hälfte des Loch-Rands (wird vom Smiley verdeckt, wenn er hochkommt) */
+.hole-rim-back {
+    top: 0;
+    border-top-left-radius: 48px;
+    border-top-right-radius: 48px;
+    border: 3px solid #222244;
+    border-bottom: none;
+    z-index: 1;
+    box-shadow: inset 0 8px 12px rgba(0, 0, 0, 0.8);
+}
+
+/* 3. Oberer Layer: Untere Hälfte des Loch-Rands (verdeckt den Smiley, wenn er unten ist) */
+.hole-rim-front {
+    bottom: 0;
+    border-bottom-left-radius: 48px;
+    border-bottom-right-radius: 48px;
+    border: 3px solid #222244;
+    border-top: none;
+    z-index: 3;
+    box-shadow: inset 0 -8px 12px rgba(0, 0, 0, 0.8);
+}
+
+/* 2. Mittlerer Layer: Der Smiley / Maulwurf */
 .mole {
     position: absolute;
-    bottom: -130%;
-    width: 80%;
-    height: 120%;
+    bottom: 12px;
+    width: 84px;
+    height: 84px;
     display: flex;
     justify-content: center;
-    align-items: flex-start;
-    transition: bottom 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    align-items: center;
     z-index: 2;
+    transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    transform: translateY(115%);
     pointer-events: none;
 }
 
 .hole.up .mole {
-    bottom: 5px;
+    transform: translateY(-26px);
 }
 
 .mole-head {
     position: relative;
-    width: 72px;
-    height: 72px;
+    width: 84px;
+    height: 84px;
     background: linear-gradient(135deg, #ffcc00 0%, #ff9900 100%);
     border-radius: 50%;
     display: flex;
@@ -301,7 +311,7 @@ h1 {
 }
 
 .politician-avatar {
-    font-size: 36px;
+    font-size: 42px;
 }
 
 /* Speech Bubble */
